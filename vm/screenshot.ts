@@ -127,9 +127,10 @@ for (let y = 0; y < image.height; y += 2) {
 
 const checks: [string, boolean][] = [
   ["image is non-blank", colors.size >= 20 && nonBlack > 1000],
-  ["menu bar is translucent over the wallpaper", near(pixel(image, 360, 12), menuBar, 2)],
-  ["dock is drawn", pixel(image, 360, 440) === 0xFFFFFF],
-  ["wallpaper reaches its bottom color", pixel(image, 10, 475) === 0xE8F0FF],
+  ["menu bar is translucent over the wallpaper", near(pixel(image, 640, 12), menuBar, 2)],
+  ["dock is drawn", pixel(image, 640, 760) === 0xFFFFFF],
+  ["wallpaper reaches its bottom color", pixel(image, 10, 795) === 0xE8F0FF],
+  ["desktop fills the display", pixel(image, 1279, 799) === 0xE8F0FF],
 ];
 
 let failed = false;

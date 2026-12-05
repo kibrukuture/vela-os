@@ -13,16 +13,15 @@ fn desktopHeight(): number {
 // Runs the desktop loop and returns the window holding the last frame.
 // `frames` < 0 runs until a quit event.
 fn runDesktop(frames: number): Window {
-  let width = desktopWidth();
-  let height = desktopHeight();
-  let bands = 24;
-  let w = ui.window(width, height, "Vela Desktop");
+  let w = ui.window(720, 480, "Vela Desktop");
   let theme = lightTheme();
   let count = 0;
   let running = true;
   while (running) {
+    let width = ui.width(w);
+    let height = ui.height(w);
     ui.frame(w, theme.background);
-    drawDesktop(w, theme, width, height, bands, "Vela", "9:41", 4, 3);
+    drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, 3);
     ui.present(w);
     let event = ui.poll(w);
     if (event == 1) {
