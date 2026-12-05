@@ -1,0 +1,125 @@
+// Lock screen overlay and power menu.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface LockState {
+  locked: bool;
+  menuOpen: bool;
+  selected: number;
+}
+
+fn unlockedState(): LockState {
+  return LockState { locked: false, menuOpen: false, selected: 0 };
+}
+
+fn lockScreen(state: LockState): LockState {
+  return LockState { locked: true, menuOpen: state.menuOpen, selected: state.selected };
+}
+
+fn unlockScreen(state: LockState): LockState {
+  return LockState { locked: false, menuOpen: false, selected: 0 };
+}
+
+fn togglePowerMenu(state: LockState): LockState {
+  return LockState { locked: state.locked, menuOpen: !state.menuOpen, selected: state.selected };
+}
+
+// Wraps around three entries: lock, restart, shutdown.
+fn selectNext(state: LockState): LockState {
+  let next = state.selected + 1;
+  if (next > 2) {
+    next = 0;
+  }
+  return LockState { locked: state.locked, menuOpen: state.menuOpen, selected: next };
+}
+
+fn selectPrevious(state: LockState): LockState {
+  let previous = state.selected - 1;
+  if (previous < 0) {
+    previous = 2;
+  }
+  return LockState { locked: state.locked, menuOpen: state.menuOpen, selected: previous };
+}
+
+fn actionName(selected: number): string {
+  if (selected == 1) { return "restart"; }
+  if (selected == 2) { return "shutdown"; }
+  return "lock";
+}
+
+fn commandFor(action: string): string {
+  if (action == "restart") { return "/sbin/reboot"; }
+  if (action == "shutdown") { return "/sbin/poweroff"; }
+  return "";
+}
+
+// Runs the selected power action; locking does nothing here.
+fn runAction(action: string): number {
+  let command = commandFor(action);
+  if (command == "") {
+    return 0;
+  }
+  let process = spawn(command);
+  return wait(process);
+}
+
+fn canUnlock(input: string, password: string): bool {
+  return input == password;
+}
+
+fn drawPowerMenu(
+  w: Window,
+  width: number,
+  height: number,
+  menuOpen: bool,
+  selected: number,
+  surface: number,
+  text: number,
+  accent: number,
+): void {
+  if (!menuOpen) {
+    return;
+  }
+  let menuWidth = 200;
+  let itemHeight = 36;
+  let left = width / 2 - menuWidth / 2;
+  let top = height / 2 + 10;
+  ui.roundRect(w, left, top, menuWidth, itemHeight * 3 + 16, 12, surface);
+  let i = 0;
+  while (i < 3) {
+    let rowTop = top + 8 + i * itemHeight;
+    if (i == selected) {
+      ui.roundRect(w, left + 8, rowTop, menuWidth - 16, itemHeight - 8, 8, accent);
+      label(w, left + 16, rowTop + 6, actionName(i), 0xFFFFFF);
+    } else {
+      label(w, left + 16, rowTop + 6, actionName(i), text);
+    }
+    i = i + 1;
+  }
+}
+
+fn drawLockScreen(
+  w: Window,
+  width: number,
+  height: number,
+  locked: bool,
+  menuOpen: bool,
+  selected: number,
+  background: number,
+  surface: number,
+  text: number,
+  accent: number,
+): void {
+  if (!locked) {
+    return;
+  }
+  ui.rectA(w, 0, 0, width, height, 0x000000, 160);
+  let panelWidth = 320;
+  let panelHeight = 200;
+  let left = width / 2 - panelWidth / 2;
+  let top = height / 2 - panelHeight / 2;
+  ui.roundRect(w, left, top, panelWidth, panelHeight, 16, background);
+  label(w, left + 20, top + 20, "Vela OS", text);
+  label(w, left + 20, top + 44, "Locked", text);
+  ui.circle(w, width / 2, top + panelHeight - 28, 16, accent);
+  drawPowerMenu(w, width, height, menuOpen, selected, surface, text, accent);
+}

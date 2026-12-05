@@ -1,0 +1,77 @@
+import {
+  actionName,
+  canUnlock,
+  commandFor,
+  drawLockScreen,
+  lockScreen,
+  selectNext,
+  selectPrevious,
+  togglePowerMenu,
+  unlockScreen,
+  unlockedState,
+} from "../lib/lockscreen.vela";
+import { mix } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+fn near(a: number, b: number, tolerance: number): bool {
+  let diff = a - b;
+  if (diff < 0) { diff = -diff; }
+  return diff <= tolerance;
+}
+
+let width = 720;
+let height = 480;
+let wallpaper = 0xA8C8FF;
+let accent = 0x007AFF;
+let w = ui.window(width, height, "Lock");
+
+// State transitions.
+let state = unlockedState();
+expect(!state.locked, "starts unlocked");
+state = lockScreen(state);
+expect(state.locked, "locked");
+
+// The overlay dims the wallpaper and the panel is opaque.
+ui.frame(w, wallpaper);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, 0xFFFFFF, 0xF5F5F7, 0x1D1D1F, accent);
+let dimmed = mix(wallpaper, 0x000000, 160 / 255);
+expect(near(ui.pixel(w, 4, 4), dimmed, 2), "dimmed overlay: " + toString(ui.pixel(w, 4, 4)) + " vs " + toString(dimmed));
+expect(ui.pixel(w, 360, 240) == 0xFFFFFF, "panel");
+expect(ui.pixel(w, 360, 312) == accent, "power button");
+
+// Power menu navigation and actions.
+state = togglePowerMenu(state);
+expect(state.menuOpen, "menu open");
+state = selectNext(state);
+expect(state.selected == 1, "select next");
+expect(actionName(1) == "restart", "action name");
+expect(commandFor(actionName(1)) == "/sbin/reboot", "restart command");
+expect(commandFor("shutdown") == "/sbin/poweroff", "shutdown command");
+expect(commandFor("lock") == "", "lock command");
+state = selectPrevious(state);
+expect(state.selected == 0, "select previous");
+expect(canUnlock("secret", "secret"), "unlock with the right password");
+expect(!canUnlock("wrong", "secret"), "reject the wrong password");
+
+// The selected menu row is highlighted.
+state = selectNext(state);
+ui.frame(w, wallpaper);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, 0xFFFFFF, 0xF5F5F7, 0x1D1D1F, accent);
+expect(ui.pixel(w, 300, 300) == accent, "selected row highlight");
+
+// Unlocking restores the wallpaper.
+state = unlockScreen(state);
+ui.frame(w, wallpaper);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, 0xFFFFFF, 0xF5F5F7, 0x1D1D1F, accent);
+expect(ui.pixel(w, 4, 4) == wallpaper, "unlocked");
+expect(!state.menuOpen, "menu closed on unlock");
+
+let saved = ui.save(w, "/out/lock.png");
+expect(saved, "saved png");
+print("lock screen passed");
