@@ -1,0 +1,64 @@
+import {
+  appendQuery,
+  backspaceQuery,
+  closePalette,
+  defaultCommands,
+  fuzzyScore,
+  newPalette,
+  openPalette,
+  selectNext,
+  selectPrevious,
+  selectedAction,
+  selectedCommand,
+} from "../lib/palette.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Fuzzy scoring.
+expect(fuzzyScore("", "Terminal") > 0, "empty query matches");
+expect(fuzzyScore("ter", "Terminal") > 0, "subsequence matches");
+expect(fuzzyScore("TER", "Terminal") > 0, "case insensitive");
+expect(fuzzyScore("xyz", "Terminal") == 0, "no match");
+expect(fuzzyScore("te", "Terminal") > fuzzyScore("tm", "Terminal"), "consecutive scores higher");
+
+// Palette state.
+let palette = newPalette(defaultCommands());
+expect(!palette.open, "starts closed");
+expect(palette.matches.length() == 8, "all commands match an empty query");
+
+palette = openPalette(palette);
+expect(palette.open, "opened");
+
+palette = appendQuery(palette, "ter");
+expect(palette.matches.length() == 1, "filtered to one");
+expect(selectedCommand(palette.commands, palette.matches, palette.selected).name == "Terminal", "selected terminal");
+expect(selectedAction(palette.commands, palette.matches, palette.selected) == "terminal", "selected action");
+
+palette = appendQuery(palette, "m");
+expect(palette.matches.length() == 1, "still matches");
+
+palette = backspaceQuery(palette);
+expect(palette.matches.length() == 1, "backspace refilters");
+
+palette = appendQuery(palette, "zzz");
+expect(palette.matches.length() == 0, "no matches");
+expect(selectedCommand(palette.commands, palette.matches, palette.selected).name == "", "no selected command");
+expect(selectedAction(palette.commands, palette.matches, palette.selected) == "", "no selected action");
+
+// Navigation wraps around.
+palette = newPalette(defaultCommands());
+palette = openPalette(palette);
+palette = selectPrevious(palette);
+expect(palette.selected == 7, "previous wraps to the end");
+palette = selectNext(palette);
+expect(palette.selected == 0, "next wraps to the start");
+
+palette = closePalette(palette);
+expect(!palette.open, "closed");
+
+print("palette tests passed");

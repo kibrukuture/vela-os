@@ -1,0 +1,210 @@
+// Spotlight-like command palette.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Command {
+  name: string;
+  action: string;
+}
+
+interface Palette {
+  open: bool;
+  query: string;
+  commands: Vec<Command>;
+  matches: Vec<number>;
+  selected: number;
+}
+
+fn defaultCommands(): Vec<Command> {
+  let commands: Vec<Command> = vec();
+  commands.push(Command { name: "Terminal", action: "terminal" });
+  commands.push(Command { name: "Calculator", action: "calculator" });
+  commands.push(Command { name: "Files", action: "files" });
+  commands.push(Command { name: "Settings", action: "settings" });
+  commands.push(Command { name: "Editor", action: "editor" });
+  commands.push(Command { name: "Lock", action: "lock" });
+  commands.push(Command { name: "Restart", action: "restart" });
+  commands.push(Command { name: "Shutdown", action: "shutdown" });
+  return commands;
+}
+
+// Subsequence score: 0 when the query does not match, higher is better.
+fn fuzzyScore(query: string, text: string): number {
+  if (query == "") {
+    return 1;
+  }
+  let q = lowercase(query);
+  let t = lowercase(text);
+  let score = 0;
+  let textIndex = 0;
+  let queryIndex = 0;
+  let previous = -2;
+  while (queryIndex < stringLength(q) && textIndex < stringLength(t)) {
+    if (substring(q, queryIndex, 1) == substring(t, textIndex, 1)) {
+      score = score + 1;
+      if (textIndex == previous + 1) {
+        score = score + 2;
+      }
+      previous = textIndex;
+      queryIndex = queryIndex + 1;
+    }
+    textIndex = textIndex + 1;
+  }
+  if (queryIndex < stringLength(q)) {
+    return 0;
+  }
+  return score;
+}
+
+fn refreshMatches(palette: Palette): Palette {
+  let matches: Vec<number> = vec();
+  let i = 0;
+  while (i < palette.commands.length()) {
+    let command = palette.commands.get(i);
+    if (fuzzyScore(palette.query, command.name) > 0) {
+      matches.push(i);
+    }
+    i = i + 1;
+  }
+  return Palette {
+    open: palette.open,
+    query: palette.query,
+    commands: palette.commands,
+    matches: matches,
+    selected: 0,
+  };
+}
+
+fn newPalette(commands: Vec<Command>): Palette {
+  let palette = Palette {
+    open: false,
+    query: "",
+    commands: commands,
+    matches: vec(),
+    selected: 0,
+  };
+  return refreshMatches(palette);
+}
+
+fn openPalette(palette: Palette): Palette {
+  let opened = Palette {
+    open: true,
+    query: "",
+    commands: palette.commands,
+    matches: palette.matches,
+    selected: 0,
+  };
+  return refreshMatches(opened);
+}
+
+fn closePalette(palette: Palette): Palette {
+  return Palette {
+    open: false,
+    query: "",
+    commands: palette.commands,
+    matches: palette.matches,
+    selected: 0,
+  };
+}
+
+fn appendQuery(palette: Palette, text: string): Palette {
+  let updated = Palette {
+    open: palette.open,
+    query: palette.query + text,
+    commands: palette.commands,
+    matches: palette.matches,
+    selected: 0,
+  };
+  return refreshMatches(updated);
+}
+
+fn backspaceQuery(palette: Palette): Palette {
+  let query = palette.query;
+  if (stringLength(query) > 0) {
+    query = substring(query, 0, stringLength(query) - 1);
+  }
+  let updated = Palette {
+    open: palette.open,
+    query: query,
+    commands: palette.commands,
+    matches: palette.matches,
+    selected: 0,
+  };
+  return refreshMatches(updated);
+}
+
+fn selectNext(palette: Palette): Palette {
+  let selected = palette.selected + 1;
+  if (selected >= palette.matches.length()) {
+    selected = 0;
+  }
+  return Palette {
+    open: palette.open,
+    query: palette.query,
+    commands: palette.commands,
+    matches: palette.matches,
+    selected: selected,
+  };
+}
+
+fn selectPrevious(palette: Palette): Palette {
+  let selected = palette.selected - 1;
+  if (selected < 0) {
+    selected = palette.matches.length() - 1;
+  }
+  return Palette {
+    open: palette.open,
+    query: palette.query,
+    commands: palette.commands,
+    matches: palette.matches,
+    selected: selected,
+  };
+}
+
+fn selectedCommand(commands: Vec<Command>, matches: Vec<number>, selected: number): Command {
+  if (matches.length() == 0) {
+    return Command { name: "", action: "" };
+  }
+  let index = matches.get(selected);
+  return commands.get(index);
+}
+
+fn selectedAction(commands: Vec<Command>, matches: Vec<number>, selected: number): string {
+  let command = selectedCommand(commands, matches, selected);
+  return command.action;
+}
+
+fn drawPalette(
+  w: Window,
+  width: number,
+  palette: Palette,
+  surface: number,
+  text: number,
+  accent: number,
+  muted: number,
+): void {
+  if (!palette.open) {
+    return;
+  }
+  let boxWidth = 520;
+  let left = width / 2 - boxWidth / 2;
+  ui.roundRect(w, left, 80, boxWidth, 44, 12, surface);
+  label(w, left + 16, 94, palette.query, text);
+
+  let rows = palette.matches.length();
+  if (rows > 6) {
+    rows = 6;
+  }
+  ui.roundRect(w, left, 132, boxWidth, rows * 32 + 12, 12, surface);
+  let i = 0;
+  while (i < rows) {
+    let rowTop = 138 + i * 32;
+    let command = palette.commands.get(palette.matches.get(i));
+    if (i == palette.selected) {
+      ui.roundRect(w, left + 6, rowTop, boxWidth - 12, 28, 8, accent);
+      label(w, left + 16, rowTop + 6, command.name, 0xFFFFFF);
+    } else {
+      label(w, left + 16, rowTop + 6, command.name, muted);
+    }
+    i = i + 1;
+  }
+}
