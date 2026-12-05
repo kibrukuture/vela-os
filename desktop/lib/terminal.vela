@@ -1,0 +1,89 @@
+// Terminal front end: command line state, output buffer and execution.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Terminal {
+  prompt: string;
+  input: string;
+  output: string;
+  status: number;
+}
+
+fn newTerminal(prompt: string): Terminal {
+  return Terminal { prompt: prompt, input: "", output: "", status: 0 };
+}
+
+fn appendInput(terminal: Terminal, text: string): Terminal {
+  return Terminal {
+    prompt: terminal.prompt,
+    input: terminal.input + text,
+    output: terminal.output,
+    status: terminal.status,
+  };
+}
+
+fn backspace(terminal: Terminal): Terminal {
+  let input = terminal.input;
+  if (stringLength(input) > 0) {
+    input = substring(input, 0, stringLength(input) - 1);
+  }
+  return Terminal {
+    prompt: terminal.prompt,
+    input: input,
+    output: terminal.output,
+    status: terminal.status,
+  };
+}
+
+fn takeCommand(terminal: Terminal): string {
+  return terminal.input;
+}
+
+fn recordOutput(terminal: Terminal, text: string, status: number): Terminal {
+  return Terminal {
+    prompt: terminal.prompt,
+    input: "",
+    output: terminal.output + text,
+    status: status,
+  };
+}
+
+// Runs the current input through /bin/sh, capturing stdout and stderr.
+fn execute(terminal: Terminal): Terminal {
+  let prompt = terminal.prompt;
+  let command = terminal.input;
+  let output = terminal.output;
+  let status = terminal.status;
+  if (command != "") {
+    let outputPath = "/tmp/vela-terminal.out";
+    writeFile(outputPath, "");
+    let process = spawn(command + " > " + outputPath + " 2>&1");
+    status = wait(process);
+    output = output + readFile(outputPath);
+  }
+  return Terminal { prompt: prompt, input: "", output: output, status: status };
+}
+
+fn lastLine(text: string): string {
+  let last = 0;
+  let index = find(text, "\n");
+  while (index >= 0) {
+    last = last + index + 1;
+    index = find(substring(text, last, stringLength(text) - last), "\n");
+  }
+  return substring(text, last, stringLength(text) - last);
+}
+
+fn drawTerminal(
+  w: Window,
+  terminal: Terminal,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  background: number,
+  foreground: number,
+): void {
+  ui.roundRect(w, x, y, width, height, 10, background);
+  label(w, x + 12, y + 12, lastLine(trim(terminal.output)), foreground);
+  label(w, x + 12, y + height - 28, terminal.prompt + terminal.input, foreground);
+}

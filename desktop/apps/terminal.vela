@@ -1,0 +1,24 @@
+// Vela terminal. With an argument it runs that command; otherwise it opens
+// an interactive window.
+import { appendInput, drawTerminal, execute, newTerminal } from "../lib/terminal.vela";
+
+let terminal = newTerminal("vela> ");
+
+if (argCount() > 1) {
+  terminal = execute(appendInput(terminal, args(1)));
+  print(terminal.output);
+  exit(terminal.status);
+}
+
+let w = ui.window(640, 400, "Vela Terminal");
+let running = true;
+while (running) {
+  ui.frame(w, 0x1E1E1E);
+  drawTerminal(w, terminal, 0, 0, 640, 400, 0x1E1E1E, 0xF5F5F7);
+  ui.present(w);
+  let event = ui.poll(w);
+  if (event == 1) {
+    running = false;
+  }
+  sleep(16);
+}

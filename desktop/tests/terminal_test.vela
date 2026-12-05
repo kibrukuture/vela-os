@@ -1,0 +1,52 @@
+import {
+  appendInput,
+  backspace,
+  execute,
+  lastLine,
+  newTerminal,
+  recordOutput,
+  takeCommand,
+} from "../lib/terminal.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Initial state.
+let terminal = newTerminal("vela> ");
+expect(terminal.input == "", "empty input");
+expect(terminal.output == "", "empty output");
+expect(terminal.status == 0, "zero status");
+
+// Input accumulates and can be edited.
+terminal = appendInput(terminal, "ec");
+terminal = appendInput(terminal, "ho hi");
+expect(terminal.input == "echo hi", "input accumulates");
+expect(takeCommand(appendInput(newTerminal("> "), "ls")) == "ls", "take command");
+
+terminal = backspace(terminal);
+expect(terminal.input == "echo h", "backspace removes a character");
+terminal = backspace(newTerminal("> "));
+expect(terminal.input == "", "backspace on empty input");
+
+// Commands run for real and their output is captured.
+terminal = execute(appendInput(newTerminal("vela> "), "echo hello"));
+expect(terminal.status == 0, "success status");
+expect(find(terminal.output, "hello") >= 0, "captured stdout");
+expect(terminal.input == "", "input reset after execution");
+
+terminal = execute(appendInput(terminal, "exit 3"));
+expect(terminal.status == 3, "failure status is recorded");
+
+// Manual output buffering.
+terminal = recordOutput(terminal, "manual line", 0);
+expect(find(terminal.output, "manual line") >= 0, "manual output is appended");
+expect(terminal.status == 0, "manual status");
+
+// Display helper.
+expect(lastLine(trim("first\nsecond\n")) == "second", "last line");
+
+print("terminal tests passed");
