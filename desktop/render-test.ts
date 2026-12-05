@@ -17,6 +17,7 @@ runExamples(
     { file: join(root, "examples", "lock.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "apps.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "calculator.vela"), width: 320, height: 400 },
+    { file: join(root, "examples", "editor.vela"), width: 420, height: 300 },
   ],
   out,
 );

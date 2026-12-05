@@ -1,0 +1,52 @@
+import {
+  backspace,
+  clearEditor,
+  findNext,
+  insertText,
+  newEditor,
+  newline,
+  setQuery,
+} from "../lib/editor.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let editor = newEditor();
+expect(editor.text == "", "starts empty");
+
+editor = insertText(editor, "hello");
+expect(editor.text == "hello", "insert text");
+
+editor = insertText(editor, " world");
+expect(editor.text == "hello world", "appends");
+
+editor = newline(editor);
+expect(find(editor.text, "\n") >= 0, "newline");
+
+editor = backspace(editor);
+expect(find(editor.text, "\n") < 0, "backspace removes the newline");
+
+let empty = newEditor();
+empty = backspace(empty);
+expect(empty.text == "", "backspace on empty");
+
+// Find with wraparound.
+let finder = newEditor();
+finder = insertText(finder, "hello");
+finder = setQuery(finder, "l");
+expect(finder.found == 2, "first match");
+finder = findNext(finder);
+expect(finder.found == 3, "next match");
+finder = findNext(finder);
+expect(finder.found == 2, "wraps around");
+finder = setQuery(finder, "zzz");
+expect(finder.found == -1, "no match");
+
+editor = clearEditor(editor);
+expect(editor.text == "", "cleared");
+
+print("editor tests passed");

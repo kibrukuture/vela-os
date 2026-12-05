@@ -1,0 +1,90 @@
+// Text editor buffer and view.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Editor {
+  text: string;
+  query: string;
+  /** Index of the current find match, or -1. */
+  found: number;
+}
+
+fn newEditor(): Editor {
+  return Editor { text: "", query: "", found: -1 };
+}
+
+fn clearEditor(editor: Editor): Editor {
+  return newEditor();
+}
+
+fn insertText(editor: Editor, text: string): Editor {
+  return Editor { text: editor.text + text, query: editor.query, found: -1 };
+}
+
+fn newline(editor: Editor): Editor {
+  return insertText(editor, "\n");
+}
+
+fn backspace(editor: Editor): Editor {
+  let text = editor.text;
+  if (stringLength(text) > 0) {
+    text = substring(text, 0, stringLength(text) - 1);
+  }
+  return Editor { text: text, query: editor.query, found: -1 };
+}
+
+fn findFrom(text: string, query: string, start: number): number {
+  if (query == "") {
+    return -1;
+  }
+  let rest = substring(text, start, stringLength(text) - start);
+  let index = find(rest, query);
+  if (index < 0) {
+    return -1;
+  }
+  return start + index;
+}
+
+fn setQuery(editor: Editor, query: string): Editor {
+  let updated = Editor { text: editor.text, query: query, found: -1 };
+  let found = findFrom(updated.text, updated.query, 0);
+  return Editor { text: updated.text, query: updated.query, found: found };
+}
+
+// Advances to the next match, wrapping around at the end.
+fn findNext(editor: Editor): Editor {
+  let found = findFrom(editor.text, editor.query, editor.found + 1);
+  if (found < 0 && editor.found >= 0) {
+    found = findFrom(editor.text, editor.query, 0);
+  }
+  return Editor { text: editor.text, query: editor.query, found: found };
+}
+
+// Replaces newlines with spaces so the buffer fits one label.
+fn singleLine(text: string): string {
+  let result = "";
+  let rest = text;
+  let index = find(rest, "\n");
+  while (index >= 0) {
+    result = result + substring(rest, 0, index) + " ";
+    rest = substring(rest, index + 1, stringLength(rest) - index - 1);
+    index = find(rest, "\n");
+  }
+  return result + rest;
+}
+
+fn drawEditor(
+  w: Window,
+  editor: Editor,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
+  ui.rect(w, x, y, width, height, 0xFFFFFF);
+  ui.rect(w, x, y, width, 28, 0xF5F5F7);
+  label(w, x + 12, y + 8, "find: " + editor.query, 0x1D1D1F);
+  label(w, x + 12, y + 40, singleLine(editor.text), 0x1D1D1F);
+  if (editor.found >= 0) {
+    ui.rect(w, x + 12, y + height - 20, 40, 4, 0x34C759);
+  }
+}

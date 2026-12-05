@@ -1,0 +1,29 @@
+import { drawEditor, insertText, newEditor, newline, setQuery } from "../lib/editor.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let editor = newEditor();
+editor = insertText(editor, "fn main(): void {");
+editor = newline(editor);
+editor = insertText(editor, "  print(\"hello\");");
+editor = newline(editor);
+editor = insertText(editor, "}");
+editor = setQuery(editor, "print");
+expect(editor.found >= 0, "found print");
+
+let w = ui.window(420, 300, "Editor");
+ui.frame(w, 0x101820);
+drawEditor(w, editor, 20, 20, 380, 260);
+
+expect(ui.pixel(w, 22, 60) == 0xFFFFFF, "editor background");
+expect(ui.pixel(w, 22, 24) == 0xF5F5F7, "toolbar");
+expect(ui.pixel(w, 60, 262) == 0x34C759, "match indicator");
+
+let saved = ui.save(w, "/out/editor.png");
+expect(saved, "saved png");
+print("editor render passed");
