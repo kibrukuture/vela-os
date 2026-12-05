@@ -1,0 +1,148 @@
+// Window management: focus, stacking, minimize and close over a window list.
+import { drawWindow } from "./decorations.vela";
+
+interface ManagedWindow {
+  id: number;
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  minimized: bool;
+}
+
+interface WindowManager {
+  windows: Vec<ManagedWindow>;
+  focus: number;
+  nextId: number;
+}
+
+fn newWindowManager(): WindowManager {
+  return WindowManager { windows: vec(), focus: -1, nextId: 0 };
+}
+
+fn indexOf(windows: Vec<ManagedWindow>, id: number): number {
+  let i = 0;
+  while (i < windows.length()) {
+    if (windows.get(i).id == id) {
+      return i;
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn openWindow(
+  wm: WindowManager,
+  title: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): WindowManager {
+  let id = wm.nextId;
+  wm.windows.push(
+    ManagedWindow {
+      id: id,
+      title: title,
+      x: x,
+      y: y,
+      width: width,
+      height: height,
+      minimized: false,
+    },
+  );
+  return WindowManager { windows: wm.windows, focus: id, nextId: id + 1 };
+}
+
+fn focusWindow(wm: WindowManager, id: number): WindowManager {
+  return WindowManager { windows: wm.windows, focus: id, nextId: wm.nextId };
+}
+
+fn minimizeWindow(wm: WindowManager, id: number): WindowManager {
+  let index = indexOf(wm.windows, id);
+  if (index >= 0) {
+    let window = wm.windows.get(index);
+    wm.windows.set(
+      index,
+      ManagedWindow {
+        id: window.id,
+        title: window.title,
+        x: window.x,
+        y: window.y,
+        width: window.width,
+        height: window.height,
+        minimized: true,
+      },
+    );
+  }
+  return wm;
+}
+
+fn closeWindow(wm: WindowManager, id: number): WindowManager {
+  let index = indexOf(wm.windows, id);
+  if (index >= 0) {
+    wm.windows.removeAt(index);
+  }
+  let focus = wm.focus;
+  if (focus == id) {
+    focus = -1;
+    if (wm.windows.length() > 0) {
+      focus = wm.windows.get(0).id;
+    }
+  }
+  return WindowManager { windows: wm.windows, focus: focus, nextId: wm.nextId };
+}
+
+fn windowBody(id: number): number {
+  if (id == 0) { return 0xF2F2F7; }
+  if (id == 1) { return 0xE5E5EA; }
+  return 0xD1D1D6;
+}
+
+// Draws unfocused windows in order, then the focused one on top.
+fn drawWindows(
+  w: Window,
+  windows: Vec<ManagedWindow>,
+  focus: number,
+  focusedTitle: number,
+  unfocusedTitle: number,
+  text: number,
+): void {
+  let i = 0;
+  while (i < windows.length()) {
+    let window = windows.get(i);
+    if (!window.minimized && window.id != focus) {
+      drawWindow(
+        w,
+        window.x,
+        window.y,
+        window.width,
+        window.height,
+        window.title,
+        windowBody(window.id),
+        unfocusedTitle,
+        text,
+      );
+    }
+    i = i + 1;
+  }
+  i = 0;
+  while (i < windows.length()) {
+    let window = windows.get(i);
+    if (!window.minimized && window.id == focus) {
+      drawWindow(
+        w,
+        window.x,
+        window.y,
+        window.width,
+        window.height,
+        window.title,
+        windowBody(window.id),
+        focusedTitle,
+        text,
+      );
+    }
+    i = i + 1;
+  }
+}

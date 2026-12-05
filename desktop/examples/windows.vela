@@ -1,0 +1,59 @@
+import {
+  closeWindow,
+  drawWindows,
+  focusWindow,
+  minimizeWindow,
+  newWindowManager,
+  openWindow,
+} from "../lib/wm.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let focusedTitle = 0xE8E8E8;
+let unfocusedTitle = 0xC7C7CC;
+let text = 0x1D1D1F;
+let background = 0x101820;
+
+let w = ui.window(720, 480, "Window Manager");
+let wm = newWindowManager();
+wm = openWindow(wm, "A", 40, 40, 220, 140);
+wm = openWindow(wm, "B", 120, 120, 220, 140);
+wm = openWindow(wm, "C", 420, 40, 220, 140);
+expect(wm.windows.length() == 3, "three windows");
+
+// A is focused: it is drawn last, so it covers B in the overlap.
+wm = focusWindow(wm, 0);
+ui.frame(w, background);
+drawWindows(w, wm.windows, wm.focus, focusedTitle, unfocusedTitle, text);
+expect(ui.pixel(w, 60, 60) == focusedTitle, "focused title bar");
+expect(ui.pixel(w, 440, 60) == unfocusedTitle, "unfocused title bar");
+expect(ui.pixel(w, 150, 150) == 0xF2F2F7, "A is on top");
+
+// Focusing B flips the stacking order.
+wm = focusWindow(wm, 1);
+ui.frame(w, background);
+drawWindows(w, wm.windows, wm.focus, focusedTitle, unfocusedTitle, text);
+expect(ui.pixel(w, 150, 150) == 0xE5E5EA, "B is on top");
+expect(ui.pixel(w, 60, 60) == unfocusedTitle, "A is no longer focused");
+
+// Minimizing hides a window.
+wm = minimizeWindow(wm, 0);
+ui.frame(w, background);
+drawWindows(w, wm.windows, wm.focus, focusedTitle, unfocusedTitle, text);
+expect(ui.pixel(w, 60, 60) == background, "minimized window is hidden");
+
+// Closing removes it from the list.
+wm = closeWindow(wm, 1);
+expect(wm.windows.length() == 2, "window was removed");
+ui.frame(w, background);
+drawWindows(w, wm.windows, wm.focus, focusedTitle, unfocusedTitle, text);
+expect(ui.pixel(w, 150, 150) == background, "closed window is gone");
+
+let saved = ui.save(w, "/out/windows.png");
+expect(saved, "saved png");
+print("window manager passed");
