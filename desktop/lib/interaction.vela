@@ -53,9 +53,86 @@ fn hitIndex(windows: Vec<ManagedWindow>, focus: number, workspace: number, x: nu
   return -1;
 }
 
+// 0 none, 1 left, 2 right, 3 top, 4 bottom, 5..8 corners (TL, TR, BL, BR).
+fn edgeAt(
+  windowX: number,
+  windowY: number,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+): number {
+  let margin = 6;
+  if (
+    x < windowX - margin ||
+    x > windowX + width + margin ||
+    y < windowY - margin ||
+    y > windowY + height + margin
+  ) {
+    return 0;
+  }
+  let horizontal = 0;
+  if (x <= windowX + margin) { horizontal = 1; }
+  if (x >= windowX + width - margin) { horizontal = 2; }
+  let vertical = 0;
+  if (y <= windowY + margin) { vertical = 3; }
+  if (y >= windowY + height - margin) { vertical = 4; }
+
+  if (horizontal == 1 && vertical == 3) { return 5; }
+  if (horizontal == 2 && vertical == 3) { return 6; }
+  if (horizontal == 1 && vertical == 4) { return 7; }
+  if (horizontal == 2 && vertical == 4) { return 8; }
+  if (horizontal == 1) { return 1; }
+  if (horizontal == 2) { return 2; }
+  if (vertical == 3) { return 3; }
+  if (vertical == 4) { return 4; }
+  return 0;
+}
+
+// Like hitIndex, but tolerates a margin so window edges are grabbable.
+fn hitIndexExpanded(
+  windows: Vec<ManagedWindow>,
+  focus: number,
+  workspace: number,
+  x: number,
+  y: number,
+  margin: number,
+): number {
+  let i = windows.length() - 1;
+  while (i >= 0) {
+    let window = windows.get(i);
+    if (
+      !window.minimized &&
+      window.workspace == workspace &&
+      window.id == focus &&
+      inside(window.x - margin, window.y - margin, window.width + margin * 2, window.height + margin * 2, x, y)
+    ) {
+      return i;
+    }
+    i = i - 1;
+  }
+  i = windows.length() - 1;
+  while (i >= 0) {
+    let window = windows.get(i);
+    if (
+      !window.minimized &&
+      window.workspace == workspace &&
+      window.id != focus &&
+      inside(window.x - margin, window.y - margin, window.width + margin * 2, window.height + margin * 2, x, y)
+    ) {
+      return i;
+    }
+    i = i - 1;
+  }
+  return -1;
+}
+
 // Mouse press: focus, close or minimize a window, or start dragging.
 fn pressWindow(wm: WindowManager, x: number, y: number): WindowManager {
   let index = hitIndex(wm.windows, wm.focus, wm.workspace, x, y);
+  if (index < 0) {
+    index = hitIndexExpanded(wm.windows, wm.focus, wm.workspace, x, y, 6);
+  }
   let action = -1;
   let id = -1;
   if (index >= 0) {
@@ -92,16 +169,29 @@ fn pressWindow(wm: WindowManager, x: number, y: number): WindowManager {
       focus = wm.windows.get(0).id;
     }
   }
+  let edge = 0;
+  if (action < 0 && id >= 0) {
+    let window = wm.windows.get(index);
+    edge = edgeAt(window.x, window.y, window.width, window.height, x, y);
+  }
   let dragId = -1;
   let offsetX = 0;
   let offsetY = 0;
   if (action < 0 && id >= 0) {
-    let window = wm.windows.get(index);
-    if (titleBarHit(window.x, window.y, window.width, x, y)) {
+    if (edge > 0) {
       dragId = id;
-      offsetX = x - window.x;
-      offsetY = y - window.y;
+    } else {
+      let window = wm.windows.get(index);
+      if (titleBarHit(window.x, window.y, window.width, x, y)) {
+        dragId = id;
+        offsetX = x - window.x;
+        offsetY = y - window.y;
+      }
     }
+  }
+  let resizeEdge = 0;
+  if (dragId >= 0) {
+    resizeEdge = edge;
   }
   return WindowManager {
     windows: wm.windows,
@@ -111,6 +201,7 @@ fn pressWindow(wm: WindowManager, x: number, y: number): WindowManager {
     dragId: dragId,
     dragOffsetX: offsetX,
     dragOffsetY: offsetY,
+    resizeEdge: resizeEdge,
   };
 }
 
@@ -123,6 +214,7 @@ fn switchWorkspace(wm: WindowManager, workspace: number): WindowManager {
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    resizeEdge: 0,
   };
 }
 
@@ -139,35 +231,76 @@ fn updateDrag(
     let index = indexOf(wm.windows, id);
     if (index >= 0) {
       let window = wm.windows.get(index);
-      let left = x - wm.dragOffsetX;
-      let top = y - wm.dragOffsetY;
-      let width = window.width;
-      let height = window.height;
-      if (x <= 8) {
-        left = 0;
-        top = 24;
-        width = screenWidth / 2;
-        height = screenHeight - 24 - 80;
+      if (wm.resizeEdge == 0) {
+        let left = x - wm.dragOffsetX;
+        let top = y - wm.dragOffsetY;
+        let width = window.width;
+        let height = window.height;
+        if (x <= 8) {
+          left = 0;
+          top = 24;
+          width = screenWidth / 2;
+          height = screenHeight - 24 - 80;
+        }
+        if (x >= screenWidth - 8) {
+          left = screenWidth / 2;
+          top = 24;
+          width = screenWidth / 2;
+          height = screenHeight - 24 - 80;
+        }
+        wm.windows.set(
+          index,
+          ManagedWindow {
+            id: window.id,
+            title: window.title,
+            x: left,
+            y: top,
+            width: width,
+            height: height,
+            minimized: window.minimized,
+            workspace: window.workspace,
+          },
+        );
+      } else {
+        let edge = wm.resizeEdge;
+        let left = window.x;
+        let top = window.y;
+        let right = window.x + window.width;
+        let bottom = window.y + window.height;
+        if (edge == 1 || edge == 5 || edge == 7) { left = x; }
+        if (edge == 2 || edge == 6 || edge == 8) { right = x; }
+        if (edge == 3 || edge == 5 || edge == 6) { top = y; }
+        if (edge == 4 || edge == 7 || edge == 8) { bottom = y; }
+        let minWidth = 120;
+        let minHeight = 80;
+        if (right - left < minWidth) {
+          if (edge == 1 || edge == 5 || edge == 7) {
+            left = right - minWidth;
+          } else {
+            right = left + minWidth;
+          }
+        }
+        if (bottom - top < minHeight) {
+          if (edge == 3 || edge == 5 || edge == 6) {
+            top = bottom - minHeight;
+          } else {
+            bottom = top + minHeight;
+          }
+        }
+        wm.windows.set(
+          index,
+          ManagedWindow {
+            id: window.id,
+            title: window.title,
+            x: left,
+            y: top,
+            width: right - left,
+            height: bottom - top,
+            minimized: window.minimized,
+            workspace: window.workspace,
+          },
+        );
       }
-      if (x >= screenWidth - 8) {
-        left = screenWidth / 2;
-        top = 24;
-        width = screenWidth / 2;
-        height = screenHeight - 24 - 80;
-      }
-      wm.windows.set(
-        index,
-        ManagedWindow {
-          id: window.id,
-          title: window.title,
-          x: left,
-          y: top,
-          width: width,
-          height: height,
-          minimized: window.minimized,
-          workspace: window.workspace,
-        },
-      );
     }
   }
   return wm;
@@ -182,5 +315,6 @@ fn releaseWindow(wm: WindowManager): WindowManager {
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    resizeEdge: 0,
   };
 }

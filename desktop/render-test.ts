@@ -13,6 +13,7 @@ runExamples(
     { file: join(root, "examples", "dock_hover.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "windows.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "workspaces.vela"), width: 720, height: 480 },
+    { file: join(root, "examples", "resize.vela"), width: 720, height: 480 },
   ],
   out,
 );

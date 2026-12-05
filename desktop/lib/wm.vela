@@ -20,6 +20,8 @@ interface WindowManager {
   dragId: number;
   dragOffsetX: number;
   dragOffsetY: number;
+  /** Edge being resized (0 when moving). */
+  resizeEdge: number;
 }
 
 fn newWindowManager(): WindowManager {
@@ -31,6 +33,7 @@ fn newWindowManager(): WindowManager {
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    resizeEdge: 0,
   };
 }
 
@@ -74,6 +77,7 @@ fn openWindow(
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    resizeEdge: 0,
   };
 }
 
@@ -86,6 +90,7 @@ fn focusWindow(wm: WindowManager, id: number): WindowManager {
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    resizeEdge: 0,
   };
 }
 
@@ -130,6 +135,7 @@ fn closeWindow(wm: WindowManager, id: number): WindowManager {
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    resizeEdge: 0,
   };
 }
 

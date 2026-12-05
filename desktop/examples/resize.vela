@@ -1,0 +1,49 @@
+import { drawWindows, newWindowManager, openWindow } from "../lib/wm.vela";
+import { pressWindow, releaseWindow, updateDrag } from "../lib/interaction.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 720;
+let height = 480;
+let w = ui.window(width, height, "Resize");
+
+let wm = newWindowManager();
+wm = openWindow(wm, "Resizable", 100, 100, 240, 160);
+expect(wm.windows.get(0).width == 240, "initial width");
+
+// Drag the right edge outward.
+wm = pressWindow(wm, 340, 180);
+expect(wm.resizeEdge == 2, "right edge");
+wm = updateDrag(wm, 400, 180, width, height);
+expect(wm.windows.get(0).width == 300, "resized width");
+expect(wm.windows.get(0).x == 100, "left edge stays");
+
+// Drag the bottom-right corner.
+wm = pressWindow(wm, 400, 260);
+expect(wm.resizeEdge == 8, "bottom-right corner");
+wm = updateDrag(wm, 460, 320, width, height);
+expect(wm.windows.get(0).width == 360, "corner width");
+expect(wm.windows.get(0).height == 220, "corner height");
+
+// The minimum size wins when the left edge is dragged past the right edge.
+wm = pressWindow(wm, 100, 200);
+expect(wm.resizeEdge == 1, "left edge");
+wm = updateDrag(wm, 700, 200, width, height);
+expect(wm.windows.get(0).width == 120, "minimum width");
+expect(wm.windows.get(0).x == 340, "left edge clamped");
+wm = releaseWindow(wm);
+
+// Pixels follow the geometry.
+ui.frame(w, 0x101820);
+drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
+expect(ui.pixel(w, 341, 200) == 0xF2F2F7, "resized body pixel");
+expect(ui.pixel(w, 470, 200) == 0x101820, "outside the window");
+
+let saved = ui.save(w, "/out/resize.png");
+expect(saved, "saved png");
+print("resize passed");
