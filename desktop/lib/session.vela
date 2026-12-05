@@ -1,5 +1,6 @@
 // Desktop session: the frame loop shared by the desktop app and tests.
 import { drawDesktop } from "./desktop.vela";
+import { drawWindows, newWindowManager, openWindow } from "./wm.vela";
 import { lightTheme } from "./theme.vela";
 
 fn desktopWidth(): number {
@@ -15,6 +16,8 @@ fn desktopHeight(): number {
 fn runDesktop(frames: number): Window {
   let w = ui.window(720, 480, "Vela Desktop");
   let theme = lightTheme();
+  let wm = newWindowManager();
+  wm = openWindow(wm, "Terminal", 80, 80, 420, 260);
   let count = 0;
   let running = true;
   while (running) {
@@ -22,6 +25,7 @@ fn runDesktop(frames: number): Window {
     let height = ui.height(w);
     ui.frame(w, theme.background);
     drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, 3, ui.mouseX());
+    drawWindows(w, wm.windows, wm.focus, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
     ui.present(w);
     let event = ui.poll(w);
     if (event == 1) {
