@@ -15,10 +15,20 @@ interface WindowManager {
   windows: Vec<ManagedWindow>;
   focus: number;
   nextId: number;
+  dragId: number;
+  dragOffsetX: number;
+  dragOffsetY: number;
 }
 
 fn newWindowManager(): WindowManager {
-  return WindowManager { windows: vec(), focus: -1, nextId: 0 };
+  return WindowManager {
+    windows: vec(),
+    focus: -1,
+    nextId: 0,
+    dragId: -1,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+  };
 }
 
 fn indexOf(windows: Vec<ManagedWindow>, id: number): number {
@@ -52,11 +62,25 @@ fn openWindow(
       minimized: false,
     },
   );
-  return WindowManager { windows: wm.windows, focus: id, nextId: id + 1 };
+  return WindowManager {
+    windows: wm.windows,
+    focus: id,
+    nextId: id + 1,
+    dragId: -1,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+  };
 }
 
 fn focusWindow(wm: WindowManager, id: number): WindowManager {
-  return WindowManager { windows: wm.windows, focus: id, nextId: wm.nextId };
+  return WindowManager {
+    windows: wm.windows,
+    focus: id,
+    nextId: wm.nextId,
+    dragId: -1,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+  };
 }
 
 fn minimizeWindow(wm: WindowManager, id: number): WindowManager {
@@ -91,7 +115,14 @@ fn closeWindow(wm: WindowManager, id: number): WindowManager {
       focus = wm.windows.get(0).id;
     }
   }
-  return WindowManager { windows: wm.windows, focus: focus, nextId: wm.nextId };
+  return WindowManager {
+    windows: wm.windows,
+    focus: focus,
+    nextId: wm.nextId,
+    dragId: -1,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+  };
 }
 
 fn windowBody(id: number): number {

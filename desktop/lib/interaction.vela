@@ -1,0 +1,147 @@
+// Window interaction: hit testing, traffic lights and dragging.
+import { indexOf, ManagedWindow, WindowManager } from "./wm.vela";
+
+fn inside(
+  windowX: number,
+  windowY: number,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+): bool {
+  return x >= windowX && x < windowX + width && y >= windowY && y < windowY + height;
+}
+
+fn titleBarHit(windowX: number, windowY: number, width: number, x: number, y: number): bool {
+  return x >= windowX && x < windowX + width && y >= windowY && y < windowY + 28;
+}
+
+fn nearButton(cx: number, cy: number, x: number, y: number): bool {
+  let dx = x - cx;
+  let dy = y - cy;
+  return dx * dx + dy * dy <= 36;
+}
+
+// 0 close, 1 minimize, 2 maximize, -1 none.
+fn trafficLightAt(windowX: number, windowY: number, x: number, y: number): number {
+  let centerY = windowY + 14;
+  if (nearButton(windowX + 16, centerY, x, y)) { return 0; }
+  if (nearButton(windowX + 36, centerY, x, y)) { return 1; }
+  if (nearButton(windowX + 56, centerY, x, y)) { return 2; }
+  return -1;
+}
+
+// Index of the topmost window at the point (focused window first), or -1.
+fn hitIndex(windows: Vec<ManagedWindow>, focus: number, x: number, y: number): number {
+  let i = windows.length() - 1;
+  while (i >= 0) {
+    let window = windows.get(i);
+    if (!window.minimized && window.id == focus && inside(window.x, window.y, window.width, window.height, x, y)) {
+      return i;
+    }
+    i = i - 1;
+  }
+  i = windows.length() - 1;
+  while (i >= 0) {
+    let window = windows.get(i);
+    if (!window.minimized && window.id != focus && inside(window.x, window.y, window.width, window.height, x, y)) {
+      return i;
+    }
+    i = i - 1;
+  }
+  return -1;
+}
+
+// Mouse press: focus, close or minimize a window, or start dragging.
+fn pressWindow(wm: WindowManager, x: number, y: number): WindowManager {
+  let index = hitIndex(wm.windows, wm.focus, x, y);
+  let action = -1;
+  let id = -1;
+  if (index >= 0) {
+    let window = wm.windows.get(index);
+    id = window.id;
+    action = trafficLightAt(window.x, window.y, x, y);
+  }
+  if (action == 0 && index >= 0) {
+    wm.windows.removeAt(index);
+  }
+  if (action == 1 && index >= 0) {
+    let window = wm.windows.get(index);
+    wm.windows.set(
+      index,
+      ManagedWindow {
+        id: window.id,
+        title: window.title,
+        x: window.x,
+        y: window.y,
+        width: window.width,
+        height: window.height,
+        minimized: true,
+      },
+    );
+  }
+  let focus = wm.focus;
+  if (id >= 0) {
+    focus = id;
+  }
+  if (action == 0) {
+    focus = -1;
+    if (wm.windows.length() > 0) {
+      focus = wm.windows.get(0).id;
+    }
+  }
+  let dragId = -1;
+  let offsetX = 0;
+  let offsetY = 0;
+  if (action < 0 && id >= 0) {
+    let window = wm.windows.get(index);
+    if (titleBarHit(window.x, window.y, window.width, x, y)) {
+      dragId = id;
+      offsetX = x - window.x;
+      offsetY = y - window.y;
+    }
+  }
+  return WindowManager {
+    windows: wm.windows,
+    focus: focus,
+    nextId: wm.nextId,
+    dragId: dragId,
+    dragOffsetX: offsetX,
+    dragOffsetY: offsetY,
+  };
+}
+
+// Mouse motion while dragging.
+fn updateDrag(wm: WindowManager, x: number, y: number): WindowManager {
+  let id = wm.dragId;
+  if (id >= 0) {
+    let index = indexOf(wm.windows, id);
+    if (index >= 0) {
+      let window = wm.windows.get(index);
+      wm.windows.set(
+        index,
+        ManagedWindow {
+          id: window.id,
+          title: window.title,
+          x: x - wm.dragOffsetX,
+          y: y - wm.dragOffsetY,
+          width: window.width,
+          height: window.height,
+          minimized: window.minimized,
+        },
+      );
+    }
+  }
+  return wm;
+}
+
+fn releaseWindow(wm: WindowManager): WindowManager {
+  return WindowManager {
+    windows: wm.windows,
+    focus: wm.focus,
+    nextId: wm.nextId,
+    dragId: -1,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+  };
+}

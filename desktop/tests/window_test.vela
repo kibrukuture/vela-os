@@ -1,0 +1,71 @@
+import { hitIndex, pressWindow, releaseWindow, trafficLightAt, updateDrag } from "../lib/interaction.vela";
+import { ManagedWindow, newWindowManager, openWindow } from "../lib/wm.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+fn windowById(windows: Vec<ManagedWindow>, id: number): ManagedWindow {
+  let found = -1;
+  let i = 0;
+  while (i < windows.length()) {
+    if (windows.get(i).id == id) {
+      found = i;
+    }
+    i = i + 1;
+  }
+  if (found < 0) {
+    return ManagedWindow { id: -1, title: "", x: 0, y: 0, width: 0, height: 0, minimized: false };
+  }
+  return windows.get(found);
+}
+
+let wm = newWindowManager();
+wm = openWindow(wm, "A", 40, 40, 220, 140);
+wm = openWindow(wm, "B", 120, 120, 220, 140);
+expect(wm.windows.length() == 2, "two windows");
+
+// Hit testing respects stacking: B is focused (opened last).
+expect(hitIndex(wm.windows, wm.focus, 50, 50) == 0, "hit A");
+expect(hitIndex(wm.windows, wm.focus, 150, 150) == 1, "focused B wins the overlap");
+expect(hitIndex(wm.windows, wm.focus, 700, 400) == -1, "miss");
+
+// Traffic lights: close, minimize, maximize.
+expect(trafficLightAt(40, 40, 56, 54) == 0, "close");
+expect(trafficLightAt(40, 40, 76, 54) == 1, "minimize");
+expect(trafficLightAt(40, 40, 96, 54) == 2, "maximize");
+expect(trafficLightAt(40, 40, 150, 100) == -1, "no button");
+
+// Pressing a traffic light acts but never starts a drag.
+wm = pressWindow(wm, 96, 54);
+expect(wm.dragId == -1, "no drag from a traffic light");
+expect(wm.focus == 0, "traffic light focuses");
+
+// Pressing the body focuses but does not drag.
+wm = pressWindow(wm, 300, 220);
+expect(wm.dragId == -1, "no drag from the body");
+expect(wm.focus == 1, "body click focuses B");
+
+// Dragging from the title bar moves the window.
+wm = pressWindow(wm, 150, 50);
+expect(wm.dragId == 0, "drag A");
+expect(wm.dragOffsetX == 110, "drag offset x");
+expect(wm.dragOffsetY == 10, "drag offset y");
+wm = updateDrag(wm, 180, 80);
+expect(windowById(wm.windows, 0).x == 70, "moved x");
+expect(windowById(wm.windows, 0).y == 70, "moved y");
+wm = releaseWindow(wm);
+expect(wm.dragId == -1, "drag released");
+
+// Minimizing through the traffic light hides the window.
+wm = pressWindow(wm, 106, 84);
+expect(windowById(wm.windows, 0).minimized, "A minimized");
+
+// Closing removes the window.
+wm = pressWindow(wm, 136, 134);
+expect(wm.windows.length() == 1, "B closed");
+
+print("window tests passed");
