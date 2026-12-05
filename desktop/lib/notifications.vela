@@ -1,0 +1,103 @@
+// Notification toasts and a Vec-backed history.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Notification {
+  id: number;
+  title: string;
+  body: string;
+  createdAt: number;
+  ttl: number;
+}
+
+interface NotificationCenter {
+  items: Vec<Notification>;
+  nextId: number;
+}
+
+fn newNotificationCenter(): NotificationCenter {
+  return NotificationCenter { items: vec(), nextId: 0 };
+}
+
+fn notifyAt(
+  center: NotificationCenter,
+  title: string,
+  body: string,
+  ttl: number,
+  timestamp: number,
+): NotificationCenter {
+  let id = center.nextId;
+  center.items.push(
+    Notification { id: id, title: title, body: body, createdAt: timestamp, ttl: ttl },
+  );
+  return NotificationCenter { items: center.items, nextId: id + 1 };
+}
+
+fn notify(
+  center: NotificationCenter,
+  title: string,
+  body: string,
+  ttl: number,
+): NotificationCenter {
+  return notifyAt(center, title, body, ttl, now());
+}
+
+// Removes notifications whose ttl has elapsed at `timestamp`.
+fn expire(center: NotificationCenter, timestamp: number): NotificationCenter {
+  let i = center.items.length() - 1;
+  while (i >= 0) {
+    let item = center.items.get(i);
+    if (timestamp - item.createdAt >= item.ttl) {
+      center.items.removeAt(i);
+    }
+    i = i - 1;
+  }
+  return center;
+}
+
+fn dismiss(center: NotificationCenter, id: number): NotificationCenter {
+  let found = -1;
+  let i = 0;
+  while (i < center.items.length()) {
+    if (center.items.get(i).id == id) {
+      found = i;
+    }
+    i = i + 1;
+  }
+  if (found >= 0) {
+    center.items.removeAt(found);
+  }
+  return center;
+}
+
+fn count(items: Vec<Notification>): number {
+  return items.length();
+}
+
+// Draws the newest notifications as toasts in the top-right corner.
+fn drawToasts(
+  w: Window,
+  width: number,
+  center: NotificationCenter,
+  maxVisible: number,
+  surface: number,
+  text: number,
+  accent: number,
+): void {
+  let total = center.items.length();
+  let visible = total;
+  if (visible > maxVisible) {
+    visible = maxVisible;
+  }
+  let i = 0;
+  while (i < visible) {
+    let index = total - 1 - i;
+    let item = center.items.get(index);
+    let left = width - 12 - 280;
+    let top = 12 + i * 68;
+    ui.roundRect(w, left, top, 280, 60, 10, surface);
+    ui.rect(w, left, top, 4, 60, accent);
+    label(w, left + 16, top + 10, item.title, text);
+    label(w, left + 16, top + 32, item.body, text);
+    i = i + 1;
+  }
+}

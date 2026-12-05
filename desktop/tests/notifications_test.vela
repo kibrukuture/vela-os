@@ -1,0 +1,44 @@
+import {
+  count,
+  dismiss,
+  expire,
+  newNotificationCenter,
+  notifyAt,
+} from "../lib/notifications.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let center = newNotificationCenter();
+expect(count(center.items) == 0, "empty");
+
+center = notifyAt(center, "Build", "finished", 1000, 100);
+center = notifyAt(center, "Chat", "hello", 2000, 200);
+expect(count(center.items) == 2, "two notifications");
+expect(center.items.get(0).id == 0, "first id");
+expect(center.items.get(1).id == 1, "second id");
+
+// Nothing expires before its ttl.
+center = expire(center, 500);
+expect(count(center.items) == 2, "none expired yet");
+
+// The first expires at 100 + 1000 = 1100.
+center = expire(center, 1100);
+expect(count(center.items) == 1, "one expired");
+expect(center.items.get(0).title == "Chat", "remaining notification");
+
+// Dismiss removes by id.
+center = dismiss(center, 1);
+expect(count(center.items) == 0, "dismissed");
+
+// Everything can expire at once.
+center = notifyAt(center, "A", "a", 10, 0);
+center = notifyAt(center, "B", "b", 10, 0);
+center = expire(center, 10);
+expect(count(center.items) == 0, "all expired");
+
+print("notification tests passed");
