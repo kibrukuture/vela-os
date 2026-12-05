@@ -21,4 +21,10 @@ match parseService(readFile(configPath)) {
 
 print(service.name);
 print(service.command);
-exit(supervise(service));
+let status = supervise(service);
+eprint("vela-init: service stopped");
+print(status);
+// PID 1 must never exit: keep the system alive.
+while (true) {
+  sleep(1000);
+}

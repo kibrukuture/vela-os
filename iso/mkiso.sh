@@ -13,10 +13,10 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
-busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
+/bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
 
 # Kernel modules so the ISO boots on virtual and real hardware.
 mkdir -p "$ROOTFS/lib/modules"
@@ -37,8 +37,11 @@ echo "vela-session: starting desktop"
 export XDG_RUNTIME_DIR=/run/vela
 mkdir -p "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
+# Allow cage to start even when the VM has no input devices attached.
+export WLR_LIBINPUT_NO_DEVICES=1
 if command -v cage >/dev/null 2>&1; then
-  exec cage -s -- /usr/local/bin/vela-desktop
+  cage -s -- /usr/local/bin/vela-desktop
+  echo "vela-session: cage exited, falling back"
 fi
 exec /usr/local/bin/vela-desktop
 EOF
@@ -50,10 +53,16 @@ cat > "$ROOTFS/init" <<'EOF'
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev 2>/dev/null
+echo "vela-init: devtmpfs: $(grep devtmpfs /proc/mounts)"
+echo "vela-init: dev: $(ls /dev)"
 [ -e /dev/console ] || mknod /dev/console c 5 1
+mkdir -p /run
+seatd -g root >/dev/null 2>&1 &
+sleep 1
 modprobe virtio_pci 2>/dev/null
 modprobe virtio_gpu 2>/dev/null
 modprobe drm 2>/dev/null
+echo "vela-init: dri devices: $(ls /dev/dri 2>/dev/null)"
 echo "Welcome to Vela OS"
 exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
 EOF
@@ -77,7 +86,7 @@ set timeout=0
 set default=0
 
 menuentry "Vela OS" {
-  linux /boot/vmlinuz console=tty0 console=ttyAMA0
+  linux /boot/vmlinuz console=ttyAMA0
   initrd /boot/initramfs.img
 }
 EOF
