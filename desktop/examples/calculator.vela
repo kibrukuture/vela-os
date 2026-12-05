@@ -1,0 +1,33 @@
+import {
+  drawCalculator,
+  newCalculator,
+  pressDigit,
+  pressEquals,
+  pressOperator,
+} from "../lib/calculator.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let calculator = newCalculator();
+calculator = pressDigit(calculator, 1);
+calculator = pressDigit(calculator, 2);
+calculator = pressOperator(calculator, "+");
+calculator = pressDigit(calculator, 3);
+calculator = pressEquals(calculator);
+expect(calculator.display == "15", "sum");
+
+let w = ui.window(320, 400, "Calculator");
+ui.frame(w, 0x101820);
+drawCalculator(w, calculator, 20, 20, 280, 360);
+
+expect(ui.pixel(w, 22, 22) == 0x2C2C2E, "calculator background");
+expect(ui.pixel(w, 32, 32) == 0x1C1C1E, "display background");
+
+let saved = ui.save(w, "/out/calculator.png");
+expect(saved, "saved png");
+print("calculator render passed");

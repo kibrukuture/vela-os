@@ -1,0 +1,108 @@
+// Calculator state and view.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Calculator {
+  display: string;
+  accumulator: number;
+  pending: string;
+  fresh: bool;
+}
+
+fn newCalculator(): Calculator {
+  return Calculator { display: "0", accumulator: 0, pending: "", fresh: true };
+}
+
+fn clearCalculator(calculator: Calculator): Calculator {
+  return newCalculator();
+}
+
+fn valueOf(display: string): number {
+  return parseNumber(display);
+}
+
+fn apply(accumulator: number, operator: string, value: number): number {
+  if (operator == "+") { return accumulator + value; }
+  if (operator == "-") { return accumulator - value; }
+  if (operator == "*") { return accumulator * value; }
+  if (operator == "/") { return accumulator / value; }
+  return value;
+}
+
+fn pressDigit(calculator: Calculator, digit: number): Calculator {
+  let display = calculator.display;
+  if (calculator.fresh || display == "0") {
+    display = toString(digit);
+  } else {
+    display = display + toString(digit);
+  }
+  return Calculator {
+    display: display,
+    accumulator: calculator.accumulator,
+    pending: calculator.pending,
+    fresh: false,
+  };
+}
+
+// Applies any pending operation, then remembers the new one.
+fn pressOperator(calculator: Calculator, operator: string): Calculator {
+  let accumulator = calculator.accumulator;
+  if (calculator.pending != "") {
+    accumulator = apply(accumulator, calculator.pending, valueOf(calculator.display));
+  } else {
+    accumulator = valueOf(calculator.display);
+  }
+  return Calculator {
+    display: toString(accumulator),
+    accumulator: accumulator,
+    pending: operator,
+    fresh: true,
+  };
+}
+
+fn pressEquals(calculator: Calculator): Calculator {
+  if (calculator.pending == "") {
+    return Calculator {
+      display: calculator.display,
+      accumulator: calculator.accumulator,
+      pending: "",
+      fresh: true,
+    };
+  }
+  let result = apply(calculator.accumulator, calculator.pending, valueOf(calculator.display));
+  return Calculator { display: toString(result), accumulator: result, pending: "", fresh: true };
+}
+
+fn drawCalculator(
+  w: Window,
+  calculator: Calculator,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
+  ui.rect(w, x, y, width, height, 0x2C2C2E);
+  ui.roundRect(w, x + 8, y + 8, width - 16, 40, 8, 0x1C1C1E);
+  label(w, x + 16, y + 20, calculator.display, 0xFFFFFF);
+
+  let columns = 3;
+  let rows = 4;
+  let padding = 8;
+  let top = y + 56;
+  let keyWidth = (width - padding * (columns + 1)) / columns;
+  let keyHeight = (height - 56 - padding * (rows + 1)) / rows;
+  let row = 0;
+  while (row < rows) {
+    let column = 0;
+    while (column < columns) {
+      let keyX = x + padding + column * (keyWidth + padding);
+      let keyY = top + padding + row * (keyHeight + padding);
+      let color = 0x636366;
+      if (column == columns - 1 && row > 0) {
+        color = 0xFF9F0A;
+      }
+      ui.roundRect(w, keyX, keyY, keyWidth, keyHeight, 6, color);
+      column = column + 1;
+    }
+    row = row + 1;
+  }
+}

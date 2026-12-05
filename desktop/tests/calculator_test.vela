@@ -1,0 +1,69 @@
+import {
+  clearCalculator,
+  newCalculator,
+  pressDigit,
+  pressEquals,
+  pressOperator,
+} from "../lib/calculator.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Digits build an entry.
+let calculator = newCalculator();
+expect(calculator.display == "0", "starts at zero");
+calculator = pressDigit(calculator, 1);
+calculator = pressDigit(calculator, 2);
+expect(calculator.display == "12", "digits append");
+
+// A leading zero is replaced.
+let leading = newCalculator();
+leading = pressDigit(leading, 0);
+leading = pressDigit(leading, 7);
+expect(leading.display == "7", "leading zero replaced");
+
+// Operators apply left to right.
+calculator = pressOperator(calculator, "+");
+calculator = pressDigit(calculator, 3);
+calculator = pressEquals(calculator);
+expect(calculator.display == "15", "12 + 3");
+
+// Chained operators evaluate immediately (2 + 3 * 4 = 20).
+let chained = newCalculator();
+chained = pressDigit(chained, 2);
+chained = pressOperator(chained, "+");
+chained = pressDigit(chained, 3);
+chained = pressOperator(chained, "*");
+chained = pressDigit(chained, 4);
+chained = pressEquals(chained);
+expect(chained.display == "20", "left-to-right chaining");
+
+// Fresh entry replaces the previous display.
+let fresh = newCalculator();
+fresh = pressDigit(fresh, 9);
+fresh = pressOperator(fresh, "-");
+fresh = pressDigit(fresh, 4);
+expect(fresh.display == "4", "fresh entry after an operator");
+
+// Division and equals without an operator.
+let division = newCalculator();
+division = pressDigit(division, 8);
+division = pressOperator(division, "/");
+division = pressDigit(division, 2);
+division = pressEquals(division);
+expect(division.display == "4", "8 / 2");
+
+let idle = newCalculator();
+idle = pressDigit(idle, 5);
+idle = pressEquals(idle);
+expect(idle.display == "5", "equals without an operator");
+
+// Clear resets everything.
+calculator = clearCalculator(calculator);
+expect(calculator.display == "0", "cleared");
+
+print("calculator tests passed");
