@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -61,8 +61,24 @@ seatd -g root >/dev/null 2>&1 &
 sleep 1
 modprobe virtio_pci 2>/dev/null
 modprobe virtio_gpu 2>/dev/null
+modprobe virtio_net 2>/dev/null
 modprobe drm 2>/dev/null
 echo "vela-init: dri devices: $(ls /dev/dri 2>/dev/null)"
+# --no-scripts skipped dhcpcd's user creation, so recreate it here.
+addgroup -S -g 101 dhcpcd 2>/dev/null || true
+adduser -S -D -H -u 100 -G dhcpcd -s /sbin/nologin dhcpcd 2>/dev/null || true
+mkdir -p /var/lib/dhcpcd /run/dhcpcd
+chown -R dhcpcd:dhcpcd /var/lib/dhcpcd /run/dhcpcd 2>/dev/null || true
+ifconfig eth0 up 2>/dev/null || true
+if command -v dhcpcd >/dev/null 2>&1; then
+  dhcpcd -q -t 10 eth0 || true
+fi
+if ! ifconfig eth0 2>/dev/null | grep -q "inet "; then
+  udhcpc -i eth0 -n -q -t 5 -s /usr/share/udhcpc/default.script || true
+fi
+ip addr show eth0 2>/dev/null || true
+ifconfig eth0 2>/dev/null || true
+echo "vela-init: network ready"
 echo "Welcome to Vela OS"
 exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
 EOF

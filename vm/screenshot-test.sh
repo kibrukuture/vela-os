@@ -55,6 +55,7 @@ trap cleanup EXIT INT TERM
   -M virt -accel hvf -cpu host -m 2048 \
   -bios "$firmware" \
   -device virtio-gpu-pci -device virtio-keyboard-pci -device virtio-mouse-pci \
+  -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
   -vnc :5 \
   -cdrom "$iso" \
   -serial "file:$log" -monitor stdio >/dev/null 2>&1 || true
