@@ -1,0 +1,56 @@
+import { drawWindows, newWindowManager, openWindow } from "../lib/wm.vela";
+import {
+  pressWindow,
+  releaseWindow,
+  switchWorkspace,
+  updateDrag,
+} from "../lib/interaction.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 720;
+let height = 480;
+let background = 0x101820;
+let w = ui.window(width, height, "Workspaces");
+
+let wm = newWindowManager();
+wm = openWindow(wm, "Zero", 60, 60, 200, 120);
+wm = switchWorkspace(wm, 1);
+wm = openWindow(wm, "One", 100, 100, 200, 120);
+wm = switchWorkspace(wm, 0);
+
+// Only the current workspace is drawn.
+ui.frame(w, background);
+drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
+expect(ui.pixel(w, 80, 100) == 0xF2F2F7, "workspace 0 window visible");
+expect(ui.pixel(w, 280, 200) == background, "workspace 1 window hidden");
+
+wm = switchWorkspace(wm, 1);
+ui.frame(w, background);
+drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
+expect(ui.pixel(w, 280, 200) == 0xE5E5EA, "workspace 1 window visible");
+expect(ui.pixel(w, 80, 100) == background, "workspace 0 window hidden");
+
+// Dragging to the left edge snaps to the left half.
+wm = pressWindow(wm, 150, 110);
+wm = updateDrag(wm, 4, 110, width, height);
+expect(wm.windows.get(1).x == 0, "snapped left x");
+expect(wm.windows.get(1).width == 360, "snapped left width");
+
+// Dragging to the right edge snaps to the right half.
+wm = updateDrag(wm, width - 4, 110, width, height);
+expect(wm.windows.get(1).x == 360, "snapped right x");
+
+// Moving away from the edge frees the window again.
+wm = updateDrag(wm, 300, 200, width, height);
+expect(wm.windows.get(1).x != 360, "unsnapped");
+wm = releaseWindow(wm);
+
+let saved = ui.save(w, "/out/workspaces.png");
+expect(saved, "saved png");
+print("workspaces passed");

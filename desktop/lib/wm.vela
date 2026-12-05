@@ -9,12 +9,14 @@ interface ManagedWindow {
   width: number;
   height: number;
   minimized: bool;
+  workspace: number;
 }
 
 interface WindowManager {
   windows: Vec<ManagedWindow>;
   focus: number;
   nextId: number;
+  workspace: number;
   dragId: number;
   dragOffsetX: number;
   dragOffsetY: number;
@@ -25,6 +27,7 @@ fn newWindowManager(): WindowManager {
     windows: vec(),
     focus: -1,
     nextId: 0,
+    workspace: 0,
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
@@ -60,12 +63,14 @@ fn openWindow(
       width: width,
       height: height,
       minimized: false,
+      workspace: wm.workspace,
     },
   );
   return WindowManager {
     windows: wm.windows,
     focus: id,
     nextId: id + 1,
+    workspace: wm.workspace,
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
@@ -77,6 +82,7 @@ fn focusWindow(wm: WindowManager, id: number): WindowManager {
     windows: wm.windows,
     focus: id,
     nextId: wm.nextId,
+    workspace: wm.workspace,
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
@@ -97,6 +103,7 @@ fn minimizeWindow(wm: WindowManager, id: number): WindowManager {
         width: window.width,
         height: window.height,
         minimized: true,
+        workspace: window.workspace,
       },
     );
   }
@@ -119,6 +126,7 @@ fn closeWindow(wm: WindowManager, id: number): WindowManager {
     windows: wm.windows,
     focus: focus,
     nextId: wm.nextId,
+    workspace: wm.workspace,
     dragId: -1,
     dragOffsetX: 0,
     dragOffsetY: 0,
@@ -131,11 +139,12 @@ fn windowBody(id: number): number {
   return 0xD1D1D6;
 }
 
-// Draws unfocused windows in order, then the focused one on top.
+// Draws the windows of one workspace: unfocused in order, focused on top.
 fn drawWindows(
   w: Window,
   windows: Vec<ManagedWindow>,
   focus: number,
+  workspace: number,
   focusedTitle: number,
   unfocusedTitle: number,
   text: number,
@@ -143,7 +152,7 @@ fn drawWindows(
   let i = 0;
   while (i < windows.length()) {
     let window = windows.get(i);
-    if (!window.minimized && window.id != focus) {
+    if (!window.minimized && window.workspace == workspace && window.id != focus) {
       drawWindow(
         w,
         window.x,
@@ -161,7 +170,7 @@ fn drawWindows(
   i = 0;
   while (i < windows.length()) {
     let window = windows.get(i);
-    if (!window.minimized && window.id == focus) {
+    if (!window.minimized && window.workspace == workspace && window.id == focus) {
       drawWindow(
         w,
         window.x,

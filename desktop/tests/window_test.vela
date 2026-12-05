@@ -18,7 +18,7 @@ fn windowById(windows: Vec<ManagedWindow>, id: number): ManagedWindow {
     i = i + 1;
   }
   if (found < 0) {
-    return ManagedWindow { id: -1, title: "", x: 0, y: 0, width: 0, height: 0, minimized: false };
+    return ManagedWindow { id: -1, title: "", x: 0, y: 0, width: 0, height: 0, minimized: false, workspace: 0 };
   }
   return windows.get(found);
 }
@@ -29,9 +29,9 @@ wm = openWindow(wm, "B", 120, 120, 220, 140);
 expect(wm.windows.length() == 2, "two windows");
 
 // Hit testing respects stacking: B is focused (opened last).
-expect(hitIndex(wm.windows, wm.focus, 50, 50) == 0, "hit A");
-expect(hitIndex(wm.windows, wm.focus, 150, 150) == 1, "focused B wins the overlap");
-expect(hitIndex(wm.windows, wm.focus, 700, 400) == -1, "miss");
+expect(hitIndex(wm.windows, wm.focus, wm.workspace, 50, 50) == 0, "hit A");
+expect(hitIndex(wm.windows, wm.focus, wm.workspace, 150, 150) == 1, "focused B wins the overlap");
+expect(hitIndex(wm.windows, wm.focus, wm.workspace, 700, 400) == -1, "miss");
 
 // Traffic lights: close, minimize, maximize.
 expect(trafficLightAt(40, 40, 56, 54) == 0, "close");
@@ -54,7 +54,7 @@ wm = pressWindow(wm, 150, 50);
 expect(wm.dragId == 0, "drag A");
 expect(wm.dragOffsetX == 110, "drag offset x");
 expect(wm.dragOffsetY == 10, "drag offset y");
-wm = updateDrag(wm, 180, 80);
+wm = updateDrag(wm, 180, 80, 720, 480);
 expect(windowById(wm.windows, 0).x == 70, "moved x");
 expect(windowById(wm.windows, 0).y == 70, "moved y");
 wm = releaseWindow(wm);
