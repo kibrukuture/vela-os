@@ -1,0 +1,8 @@
+// Vela desktop entry point. Optional first argument: frame count.
+import { runDesktop } from "../lib/session.vela";
+
+let frames = -1;
+if (argCount() > 1) {
+  frames = parseNumber(args(1));
+}
+runDesktop(frames);

@@ -1,0 +1,38 @@
+// Desktop session: the frame loop shared by the desktop app and tests.
+import { drawDesktop } from "./desktop.vela";
+import { lightTheme } from "./theme.vela";
+
+fn desktopWidth(): number {
+  return 720;
+}
+
+fn desktopHeight(): number {
+  return 480;
+}
+
+// Runs the desktop loop and returns the window holding the last frame.
+// `frames` < 0 runs until a quit event.
+fn runDesktop(frames: number): Window {
+  let width = desktopWidth();
+  let height = desktopHeight();
+  let bands = 24;
+  let w = ui.window(width, height, "Vela Desktop");
+  let theme = lightTheme();
+  let count = 0;
+  let running = true;
+  while (running) {
+    ui.frame(w, theme.background);
+    drawDesktop(w, theme, width, height, bands, "Vela", "9:41", 4, 3);
+    ui.present(w);
+    let event = ui.poll(w);
+    if (event == 1) {
+      running = false;
+    }
+    count = count + 1;
+    if (frames >= 0 && count >= frames) {
+      running = false;
+    }
+    sleep(16);
+  }
+  return w;
+}

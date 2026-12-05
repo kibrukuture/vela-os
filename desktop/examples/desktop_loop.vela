@@ -1,0 +1,29 @@
+import { desktopHeight, runDesktop } from "../lib/session.vela";
+import { blend, lightTheme } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+fn near(a: number, b: number, tolerance: number): bool {
+  let diff = a - b;
+  if (diff < 0) { diff = -diff; }
+  return diff <= tolerance;
+}
+
+let theme = lightTheme();
+let menuExpected = blend(theme.menuBar, theme.wallpaperTop, theme.menuBarAlpha / 255);
+let height = desktopHeight();
+
+let w = runDesktop(3);
+
+expect(near(ui.pixel(w, 360, 12), menuExpected, 2), "menu bar");
+expect(ui.pixel(w, 360, height - 12 - 28) == theme.dock, "dock");
+expect(ui.pixel(w, 10, height - 5) == theme.wallpaperBottom, "wallpaper");
+
+let saved = ui.save(w, "/out/desktop_loop.png");
+expect(saved, "saved png");
+print("desktop loop passed");
