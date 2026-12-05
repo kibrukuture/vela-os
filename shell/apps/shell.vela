@@ -1,0 +1,10 @@
+// Minimal Vela shell: runs commands through the system shell.
+while (true) {
+  print("vela>");
+  let line = readLine();
+  if (line == "" || line == "exit") {
+    exit(0);
+  }
+  let process = spawn(line);
+  wait(process);
+}

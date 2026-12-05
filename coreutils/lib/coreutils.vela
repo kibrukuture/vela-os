@@ -1,0 +1,25 @@
+// Coreutils implementations shared by the command entry points and tests.
+
+fn echo(text: string): string {
+  return text;
+}
+
+fn cat(path: string): string {
+  return readFile(path);
+}
+
+fn trueStatus(): number {
+  return 0;
+}
+
+fn falseStatus(): number {
+  return 1;
+}
+
+fn sleepMs(ms: number): void {
+  sleep(ms);
+}
+
+fn envValue(name: string): string {
+  return getenv(name);
+}

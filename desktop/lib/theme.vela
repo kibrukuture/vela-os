@@ -1,0 +1,85 @@
+// Theme tokens for the Vela desktop. Every color is 0xRRGGBB.
+
+interface Theme {
+  background: number;
+  surface: number;
+  text: number;
+  textMuted: number;
+  accent: number;
+  menuBar: number;
+  menuBarText: number;
+  menuBarAlpha: number;
+  dock: number;
+  dockBorder: number;
+  runningDot: number;
+  wallpaperTop: number;
+  wallpaperBottom: number;
+}
+
+fn lightTheme(): Theme {
+  return Theme {
+    background: 0xFFFFFF,
+    surface: 0xF5F5F7,
+    text: 0x1D1D1F,
+    textMuted: 0x86868B,
+    accent: 0x007AFF,
+    menuBar: 0xFFFFFF,
+    menuBarText: 0x1D1D1F,
+    menuBarAlpha: 200,
+    dock: 0xFFFFFF,
+    dockBorder: 0xD1D1D6,
+    runningDot: 0x007AFF,
+    wallpaperTop: 0xA8C8FF,
+    wallpaperBottom: 0xE8F0FF,
+  };
+}
+
+fn darkTheme(): Theme {
+  return Theme {
+    background: 0x1E1E1E,
+    surface: 0x2C2C2E,
+    text: 0xF5F5F7,
+    textMuted: 0x98989D,
+    accent: 0x0A84FF,
+    menuBar: 0x000000,
+    menuBarText: 0xF5F5F7,
+    menuBarAlpha: 180,
+    dock: 0x2C2C2E,
+    dockBorder: 0x3A3A3C,
+    runningDot: 0x0A84FF,
+    wallpaperTop: 0x101820,
+    wallpaperBottom: 0x1D2A44,
+  };
+}
+
+fn whole(n: number): number {
+  return n - n % 1;
+}
+
+// Extracts one 0-255 channel: shift 2 = red, 1 = green, 0 = blue.
+fn channel(color: number, shift: number): number {
+  let divisor = 1;
+  let i = 0;
+  while (i < shift) {
+    divisor = divisor * 256;
+    i = i + 1;
+  }
+  return whole(color / divisor) % 256;
+}
+
+fn mixChannel(a: number, b: number, t: number): number {
+  return whole(a + (b - a) * t);
+}
+
+// Linear interpolation between two 0xRRGGBB colors.
+fn mix(a: number, b: number, t: number): number {
+  let r = mixChannel(channel(a, 2), channel(b, 2), t);
+  let g = mixChannel(channel(a, 1), channel(b, 1), t);
+  let bl = mixChannel(channel(a, 0), channel(b, 0), t);
+  return r * 65536 + g * 256 + bl;
+}
+
+// Source color composited over a destination with alpha in 0..1.
+fn blend(source: number, destination: number, alpha: number): number {
+  return mix(destination, source, alpha);
+}

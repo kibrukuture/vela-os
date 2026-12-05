@@ -1,0 +1,66 @@
+#!/bin/sh
+# Assembles the Vela OS ISO inside the Alpine build container.
+set -eu
+
+OUT=${OUT:-/out}
+ROOTFS=/rootfs
+ISO=/iso
+
+rm -rf "$ROOTFS" "$ISO"
+mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
+
+# Alpine base rootfs: the Linux userland and apps come from the distribution.
+cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
+cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
+apk --root "$ROOTFS" --initdb --no-cache --no-scripts add alpine-base
+
+# --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
+busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
+
+# Kernel modules so the ISO boots on virtual and real hardware.
+mkdir -p "$ROOTFS/lib/modules"
+cp -a /lib/modules/. "$ROOTFS/lib/modules/"
+
+# Vela userspace binaries (the rootfs provides musl).
+mkdir -p "$ROOTFS/usr/local/bin"
+for program in vela-init vela-shell vela-clock vela-notes echo cat true false sleep env; do
+  clang -O2 -o "$ROOTFS/usr/local/bin/$program" "/c/$program.c" -lm
+done
+
+# PID 1: mount the pseudo filesystems, then hand over to the Vela init.
+cat > "$ROOTFS/init" <<'EOF'
+#!/bin/sh
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+[ -e /dev/console ] || mknod /dev/console c 5 1
+echo "Welcome to Vela OS"
+exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
+EOF
+chmod +x "$ROOTFS/init"
+
+# The service supervised by the Vela init.
+mkdir -p "$ROOTFS/etc/vela"
+cat > "$ROOTFS/etc/vela/service.conf" <<'EOF'
+vela-shell
+/usr/local/bin/vela-shell
+3
+EOF
+
+# Pack the rootfs as the initramfs.
+(cd "$ROOTFS" && find . | sort | cpio -o -H newc 2>/dev/null) | gzip -9 > "$ISO/boot/initramfs.img"
+
+# Kernel and bootloader configuration.
+cp /boot/vmlinuz-lts "$ISO/boot/vmlinuz"
+cat > "$ISO/boot/grub/grub.cfg" <<'EOF'
+set timeout=0
+set default=0
+
+menuentry "Vela OS" {
+  linux /boot/vmlinuz console=tty0 console=ttyAMA0
+  initrd /boot/initramfs.img
+}
+EOF
+
+grub-mkrescue -o "$OUT/vela-os.iso" "$ISO"
+ls -l "$OUT/vela-os.iso"

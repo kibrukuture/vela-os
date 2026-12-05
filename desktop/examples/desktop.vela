@@ -1,0 +1,60 @@
+import { bandColor, drawDesktop } from "../lib/desktop.vela";
+import { blend, darkTheme, lightTheme } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+fn near(a: number, b: number, tolerance: number): bool {
+  let diff = a - b;
+  if (diff < 0) { diff = -diff; }
+  return diff <= tolerance;
+}
+
+let width = 720;
+let height = 480;
+let bands = 24;
+
+let theme = lightTheme();
+let wallpaperTop = theme.wallpaperTop;
+let wallpaperBottom = theme.wallpaperBottom;
+let dockColor = theme.dock;
+let dotColor = theme.runningDot;
+let menuBarExpected = blend(theme.menuBar, wallpaperTop, theme.menuBarAlpha / 255);
+
+let w = ui.window(width, height, "Vela Desktop");
+ui.frame(w, theme.background);
+drawDesktop(w, theme, width, height, bands, "Vela", "9:41", 4, 3);
+
+expect(ui.pixel(w, 10, 30) == bandColor(wallpaperTop, wallpaperBottom, 1, bands), "wallpaper band");
+expect(ui.pixel(w, 10, height - 5) == wallpaperBottom, "wallpaper bottom");
+expect(near(ui.pixel(w, width / 2, 12), menuBarExpected, 2), "menu bar blend");
+expect(ui.pixel(w, width / 2, height - 12 - 28) == dockColor, "dock");
+// The dock is rounded: its bounding-box corner shows the wallpaper.
+expect(ui.pixel(w, 250, 412) == bandColor(wallpaperTop, wallpaperBottom, 20, bands), "dock corner");
+expect(ui.pixel(w, 282, 464) == dotColor, "running dot");
+
+let saved = ui.save(w, "/out/desktop.png");
+ui.present(w);
+expect(saved, "saved png");
+
+// The same chrome with the dark tokens.
+let dark = darkTheme();
+let darkTop = dark.wallpaperTop;
+let darkBottom = dark.wallpaperBottom;
+let darkMenuExpected = blend(dark.menuBar, darkTop, dark.menuBarAlpha / 255);
+
+let w2 = ui.window(width, height, "Vela Desktop Dark");
+ui.frame(w2, dark.background);
+drawDesktop(w2, dark, width, height, bands, "Vela", "9:41", 4, 2);
+
+expect(near(ui.pixel(w2, width / 2, 12), darkMenuExpected, 2), "dark menu bar blend");
+expect(ui.pixel(w2, 10, height - 5) == darkBottom, "dark wallpaper bottom");
+expect(ui.pixel(w2, width / 2, height - 12 - 28) == 0x2C2C2E, "dark dock");
+
+let savedDark = ui.save(w2, "/out/desktop-dark.png");
+expect(savedDark, "saved dark png");
+print("desktop render passed");

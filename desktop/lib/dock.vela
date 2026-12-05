@@ -1,0 +1,41 @@
+// Dock geometry and hover magnification.
+
+fn dockIcon(): number {
+  return 40;
+}
+
+fn dockGap(): number {
+  return 12;
+}
+
+fn dockX(width: number, slots: number): number {
+  return (width - (slots * dockIcon() + (slots + 1) * dockGap())) / 2;
+}
+
+// Index of the slot under mouseX, or -1.
+fn dockSlotAt(mouseX: number, width: number, slots: number): number {
+  let origin = dockX(width, slots) + dockGap();
+  let i = 0;
+  while (i < slots) {
+    let left = origin + i * (dockIcon() + dockGap());
+    if (mouseX >= left && mouseX < left + dockIcon()) {
+      return i;
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+// Magnification of a slot based on the mouse distance from its center.
+fn slotScale(mouseX: number, slotX: number, icon: number): number {
+  let center = slotX + icon / 2;
+  let distance = mouseX - center;
+  if (distance < 0) {
+    distance = -distance;
+  }
+  let reach = icon * 2;
+  if (distance >= reach) {
+    return 1;
+  }
+  return 1 + 0.5 * (1 - distance / reach);
+}

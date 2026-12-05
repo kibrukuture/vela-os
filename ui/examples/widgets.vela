@@ -1,0 +1,61 @@
+import {
+  App,
+  appRect,
+  appWindow,
+  box,
+  button,
+  image,
+  inset,
+  label,
+  rect,
+  slider,
+  stack,
+} from "../lib/vela-ui.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let app = App { name: "vela-ui widgets", width: 360, height: 240 };
+let screen = appRect(app.width, app.height);
+let w = appWindow(app.name, app.width, app.height);
+
+ui.frame(w, 0xF5F5F7);
+
+let panel = inset(screen, 20);
+let panelLeft = panel.x;
+let panelTop = panel.y;
+box(w, panel.x, panel.y, panel.width, panel.height, 0xFFFFFF);
+
+let content = inset(panel, 16);
+label(w, content.x, content.y, "Vela UI", 0x1D1D1F);
+
+let row = stack(content, 32);
+let primary = rect(row.x, row.y, 120, 32);
+button(w, primary.x, primary.y, primary.width, primary.height, "OK", 0x007AFF, 0xFFFFFF);
+
+let thumbnail = rect(row.x + 140, row.y, 64, 32);
+image(w, thumbnail.x, thumbnail.y, thumbnail.width, thumbnail.height, 0xFF9F0A);
+
+let track = rect(row.x, row.y + 60, 200, 8);
+slider(w, track.x, track.y, track.width, track.height, 0.5, 0xD1D1D6, 0x34C759);
+
+ui.circle(w, 320, 200, 12, 0xFF3B30);
+
+expect(ui.pixel(w, panelLeft + 2, panelTop + 2) == 0xFFFFFF, "panel");
+expect(ui.pixel(w, primary.x + primary.width / 2, primary.y + primary.height / 2) == 0x007AFF, "button");
+expect(ui.pixel(w, primary.x, primary.y) == 0xFFFFFF, "button corner");
+expect(ui.pixel(w, 320, 200) == 0xFF3B30, "circle center");
+expect(ui.pixel(w, 308, 188) == 0xFFFFFF, "circle corner");
+expect(ui.pixel(w, thumbnail.x + 2, thumbnail.y + 2) == 0xFF9F0A, "image");
+expect(ui.pixel(w, track.x + 2, track.y + 2) == 0x34C759, "slider fill");
+expect(ui.pixel(w, track.x + 150, track.y + 2) == 0xD1D1D6, "slider track");
+expect(ui.pixel(w, 2, 2) == 0xF5F5F7, "background");
+
+let saved = ui.save(w, "/out/widgets.png");
+ui.present(w);
+expect(saved, "saved png");
+print("widgets render passed");

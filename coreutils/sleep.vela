@@ -1,0 +1,3 @@
+import { sleepMs } from "./lib/coreutils.vela";
+
+sleepMs(parseNumber(args(1)));

@@ -1,0 +1,3 @@
+import { cat } from "./lib/coreutils.vela";
+
+print(cat(args(1)));

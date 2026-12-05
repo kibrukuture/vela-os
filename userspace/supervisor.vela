@@ -1,0 +1,88 @@
+// Vela OS service supervisor library.
+//
+// The config file for one service is three lines:
+//
+//   web
+//   /usr/sbin/httpd -f
+//   3
+//
+// name, command, maxRestarts.
+
+interface Service {
+  name: string;
+  command: string;
+  maxRestarts: number;
+}
+
+fn parseService(text: string): Result<Service, string> {
+  let firstBreak = find(text, "\n");
+  if (firstBreak < 0) {
+    firstBreak = stringLength(text);
+  }
+  let name = trim(substring(text, 0, firstBreak));
+  let rest = substring(text, firstBreak + 1, stringLength(text) - firstBreak - 1);
+
+  let secondBreak = find(rest, "\n");
+  if (secondBreak < 0) {
+    secondBreak = stringLength(rest);
+  }
+  let command = trim(substring(rest, 0, secondBreak));
+  let maxText = trim(substring(rest, secondBreak + 1, stringLength(rest) - secondBreak - 1));
+
+  if (name == "") {
+    return Err("service name is required");
+  }
+  if (command == "") {
+    return Err("service command is required");
+  }
+  if (maxText == "") {
+    return Err("maxRestarts is required");
+  }
+  let maxRestarts = parseNumber(maxText);
+  if (maxRestarts != maxRestarts) {
+    return Err("maxRestarts must be a number");
+  }
+  if (maxRestarts < 0) {
+    return Err("maxRestarts cannot be negative");
+  }
+  return Ok(Service { name: name, command: command, maxRestarts: maxRestarts });
+}
+
+// A service restarts after a failure while it has restarts left.
+fn shouldRestart(exitCode: number, restarts: number, maxRestarts: number): bool {
+  if (exitCode == 0) {
+    return false;
+  }
+  return restarts < maxRestarts;
+}
+
+// Backoff in milliseconds, capped.
+fn backoffMs(restarts: number): number {
+  let delay = restarts * 250;
+  if (delay > 2000) {
+    return 2000;
+  }
+  return delay;
+}
+
+// Init requests shutdown by creating this file.
+fn shutdownRequested(): bool {
+  return exists("/run/vela/shutdown");
+}
+
+// Runs one service until it exits cleanly, exhausts its restarts, or
+// shutdown is requested. Returns the last exit code.
+fn supervise(service: Service): number {
+  let restarts = 0;
+  let status = 0;
+  while (!shutdownRequested()) {
+    let process = spawn(service.command);
+    status = wait(process);
+    if (!shouldRestart(status, restarts, service.maxRestarts)) {
+      return status;
+    }
+    restarts = restarts + 1;
+    sleep(backoffMs(restarts));
+  }
+  return status;
+}

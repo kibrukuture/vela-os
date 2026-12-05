@@ -1,0 +1,91 @@
+// Desktop chrome: wallpaper, top menu bar and dock.
+import { Theme, mix } from "./theme.vela";
+import { dockGap, dockIcon, dockX } from "./dock.vela";
+import { label } from "../../ui/lib/vela-ui.vela";
+
+fn bandColor(top: number, bottom: number, index: number, bands: number): number {
+  return mix(top, bottom, index / (bands - 1));
+}
+
+fn drawWallpaper(
+  w: Window,
+  top: number,
+  bottom: number,
+  width: number,
+  height: number,
+  bands: number,
+): void {
+  let bandHeight = height / bands;
+  let i = 0;
+  while (i < bands) {
+    ui.rect(w, 0, i * bandHeight, width, bandHeight + 1, bandColor(top, bottom, i, bands));
+    i = i + 1;
+  }
+}
+
+fn drawMenuBar(
+  w: Window,
+  barColor: number,
+  barAlpha: number,
+  textColor: number,
+  width: number,
+  appName: string,
+  clock: string,
+): void {
+  ui.rectA(w, 0, 0, width, 24, barColor, barAlpha);
+  label(w, 12, 4, appName, textColor);
+  label(w, width - 140, 4, clock, textColor);
+  ui.rect(w, width - 24, 8, 8, 8, textColor);
+  ui.rect(w, width - 44, 8, 8, 8, textColor);
+}
+
+fn slotColor(index: number): number {
+  if (index == 0) { return 0x007AFF; }
+  if (index == 1) { return 0x34C759; }
+  if (index == 2) { return 0xFF9F0A; }
+  return 0xFF3B30;
+}
+
+fn drawDock(
+  w: Window,
+  dockColor: number,
+  borderColor: number,
+  dotColor: number,
+  width: number,
+  height: number,
+  slots: number,
+  running: number,
+): void {
+  let icon = dockIcon();
+  let gap = dockGap();
+  let dockWidth = slots * icon + (slots + 1) * gap;
+  let x = dockX(width, slots);
+  let y = height - 12 - 56;
+  ui.roundRect(w, x, y, dockWidth, 56, 16, dockColor);
+  ui.rect(w, x + 16, y, dockWidth - 32, 1, borderColor);
+  let i = 0;
+  while (i < slots) {
+    let iconX = x + gap + i * (icon + gap);
+    ui.roundRect(w, iconX, y + 8, icon, icon, 10, slotColor(i));
+    if (i < running) {
+      ui.circle(w, iconX + icon / 2, y + 52, 2, dotColor);
+    }
+    i = i + 1;
+  }
+}
+
+fn drawDesktop(
+  w: Window,
+  theme: Theme,
+  width: number,
+  height: number,
+  bands: number,
+  appName: string,
+  clock: string,
+  slots: number,
+  running: number,
+): void {
+  drawWallpaper(w, theme.wallpaperTop, theme.wallpaperBottom, width, height, bands);
+  drawMenuBar(w, theme.menuBar, theme.menuBarAlpha, theme.menuBarText, width, appName, clock);
+  drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, slots, running);
+}

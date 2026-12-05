@@ -1,0 +1,21 @@
+// Clock formatting helpers shared by the clock app and tests.
+
+// Truncates toward zero.
+fn whole(n: number): number {
+  return n - n % 1;
+}
+
+fn pad2(n: number): string {
+  if (n < 10) {
+    return "0" + toString(n);
+  }
+  return toString(n);
+}
+
+// Formats elapsed milliseconds as HH:MM:SS.
+fn formatClock(ms: number): string {
+  let seconds = whole(ms / 1000);
+  let minutes = whole(seconds / 60);
+  let hours = whole(minutes / 60);
+  return pad2(hours) + ":" + pad2(minutes % 60) + ":" + pad2(seconds % 60);
+}

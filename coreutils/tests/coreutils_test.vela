@@ -1,0 +1,37 @@
+import {
+  cat,
+  echo,
+  envValue,
+  falseStatus,
+  sleepMs,
+  trueStatus,
+} from "../lib/coreutils.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// echo returns its argument unchanged
+expect(echo("hello") == "hello", "echo");
+
+// cat reads a file back
+let path = "/tmp/vela-coreutils-test.txt";
+writeFile(path, "file contents");
+expect(cat(path) == "file contents", "cat");
+
+// true and false report their exit statuses
+expect(trueStatus() == 0, "true");
+expect(falseStatus() == 1, "false");
+
+// sleep waits on the monotonic clock
+let start = now();
+sleepMs(5);
+expect(now() - start > 0, "sleep");
+
+// env reads environment variables
+expect(envValue("PATH") != "", "env");
+
+print("coreutils tests passed");

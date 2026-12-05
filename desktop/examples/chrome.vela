@@ -1,0 +1,41 @@
+import { drawWindow } from "../lib/decorations.vela";
+import { darkTheme, lightTheme } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 720;
+let height = 480;
+
+let theme = lightTheme();
+let w = ui.window(width, height, "Vela Chrome");
+ui.frame(w, 0xDDE3EA);
+drawWindow(w, 80, 60, 480, 300, "Vela", 0xFFFFFF, 0xE8E8E8, theme.text);
+
+expect(ui.pixel(w, 96, 74) == 0xFF5F57, "close button");
+expect(ui.pixel(w, 116, 74) == 0xFEBC2E, "minimize button");
+expect(ui.pixel(w, 136, 74) == 0x28C840, "maximize button");
+expect(ui.pixel(w, 320, 200) == 0xFFFFFF, "window body");
+expect(ui.pixel(w, 80, 60) == 0xDDE3EA, "window corner");
+
+let saved = ui.save(w, "/out/chrome.png");
+ui.present(w);
+expect(saved, "saved png");
+
+// The same chrome with the dark tokens.
+let dark = darkTheme();
+let w2 = ui.window(width, height, "Vela Chrome Dark");
+ui.frame(w2, dark.background);
+drawWindow(w2, 80, 60, 480, 300, "Vela", 0x2C2C2E, 0x3A3A3C, 0xF5F5F7);
+
+expect(ui.pixel(w2, 96, 74) == 0xFF5F57, "dark close button");
+expect(ui.pixel(w2, 320, 200) == 0x2C2C2E, "dark window body");
+expect(ui.pixel(w2, 80, 60) == dark.background, "dark window corner");
+
+let savedDark = ui.save(w2, "/out/chrome-dark.png");
+expect(savedDark, "saved dark png");
+print("chrome render passed");

@@ -1,0 +1,10 @@
+// Note storage helpers shared by the notes app and tests.
+
+// Appends a note to existing contents, one note per line.
+fn appendContent(existing: string, note: string): string {
+  let separator = "\n";
+  if (existing == "") {
+    separator = "";
+  }
+  return existing + separator + note;
+}

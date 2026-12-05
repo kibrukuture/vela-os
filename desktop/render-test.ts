@@ -1,0 +1,14 @@
+/** Headless render test for the Vela desktop chrome. */
+import { join } from "node:path";
+import { runExamples } from "../ui/harness";
+
+const root = import.meta.dir;
+const out = process.env.OUT ?? "/out";
+
+runExamples(
+  [
+    { file: join(root, "examples", "desktop.vela"), width: 720, height: 480 },
+    { file: join(root, "examples", "chrome.vela"), width: 720, height: 480 },
+  ],
+  out,
+);

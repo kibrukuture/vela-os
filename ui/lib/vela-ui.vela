@@ -1,0 +1,88 @@
+// vela-ui: widget library on top of the SDL shim.
+//
+// Rect is an interface, so widgets take its coordinates as numbers: reading
+// fields never moves the value and the same Rect can lay out several widgets.
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface App {
+  name: string;
+  width: number;
+  height: number;
+}
+
+fn rect(x: number, y: number, width: number, height: number): Rect {
+  return Rect { x: x, y: y, width: width, height: height };
+}
+
+fn appWindow(name: string, width: number, height: number): Window {
+  return ui.window(width, height, name);
+}
+
+fn appRect(width: number, height: number): Rect {
+  return Rect { x: 0, y: 0, width: width, height: height };
+}
+
+fn inset(area: Rect, amount: number): Rect {
+  return Rect {
+    x: area.x + amount,
+    y: area.y + amount,
+    width: area.width - amount * 2,
+    height: area.height - amount * 2,
+  };
+}
+
+// The remaining area below a row of the given height.
+fn stack(area: Rect, height: number): Rect {
+  return Rect {
+    x: area.x,
+    y: area.y + height,
+    width: area.width,
+    height: area.height - height,
+  };
+}
+
+fn box(w: Window, x: number, y: number, width: number, height: number, color: number): void {
+  ui.rect(w, x, y, width, height, color);
+}
+
+fn label(w: Window, x: number, y: number, text: string, color: number): void {
+  ui.text(w, x, y, text, color);
+}
+
+fn image(w: Window, x: number, y: number, width: number, height: number, color: number): void {
+  ui.rect(w, x, y, width, height, color);
+}
+
+fn button(
+  w: Window,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  text: string,
+  background: number,
+  foreground: number,
+): void {
+  ui.roundRect(w, x, y, width, height, 8, background);
+  ui.text(w, x + 8, y + 8, text, foreground);
+}
+
+fn slider(
+  w: Window,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  value: number,
+  track: number,
+  fill: number,
+): void {
+  ui.rect(w, x, y, width, height, track);
+  ui.rect(w, x, y, width * value, height, fill);
+}

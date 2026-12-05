@@ -1,0 +1,7 @@
+import { formatClock } from "../lib/clock.vela";
+
+let start = now();
+while (true) {
+  print(formatClock(now() - start));
+  sleep(1000);
+}

@@ -1,0 +1,29 @@
+import { dockSlotAt, dockX, slotScale } from "../lib/dock.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let icon = 40;
+let width = 720;
+let slots = 4;
+
+// Dock geometry: icons start after one gap, separated by icon + gap.
+expect(dockX(width, slots) == 250, "dock x");
+expect(dockSlotAt(282, width, slots) == 0, "first slot");
+expect(dockSlotAt(334, width, slots) == 1, "second slot");
+expect(dockSlotAt(306, width, slots) == -1, "gap between slots");
+expect(dockSlotAt(0, width, slots) == -1, "outside the dock");
+
+// Magnification peaks at the slot center and falls off with distance.
+let slotX = 262;
+expect(slotScale(282, slotX, icon) == 1.5, "max scale at the center");
+expect(slotScale(500, slotX, icon) == 1, "no scale far away");
+expect(slotScale(282, slotX, icon) > slotScale(300, slotX, icon), "falls off with distance");
+expect(slotScale(300, slotX, icon) > slotScale(340, slotX, icon), "keeps falling");
+expect(slotScale(340, slotX, icon) >= 1, "never below 1");
+
+print("input tests passed");

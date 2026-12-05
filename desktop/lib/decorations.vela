@@ -1,0 +1,27 @@
+// Window decorations: rounded frame, title bar and traffic lights.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+fn drawTrafficLights(w: Window, x: number, y: number): void {
+  ui.circle(w, x, y, 6, 0xFF5F57);       // close
+  ui.circle(w, x + 20, y, 6, 0xFEBC2E);  // minimize
+  ui.circle(w, x + 40, y, 6, 0x28C840);   // maximize
+}
+
+fn drawWindow(
+  w: Window,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  title: string,
+  bodyColor: number,
+  titleColor: number,
+  textColor: number,
+): void {
+  ui.roundRect(w, x, y, width, height, 12, bodyColor);
+  // Rounded top of the title bar, squared bottom.
+  ui.roundRect(w, x, y, width, 28, 12, titleColor);
+  ui.rect(w, x, y + 14, width, 14, titleColor);
+  drawTrafficLights(w, x + 16, y + 14);
+  label(w, x + 72, y + 6, title, textColor);
+}

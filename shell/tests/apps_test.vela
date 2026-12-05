@@ -1,0 +1,24 @@
+import { formatClock, pad2 } from "../lib/clock.vela";
+import { appendContent } from "../lib/notes.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+expect(pad2(0) == "00", "pad2 zero");
+expect(pad2(9) == "09", "pad2 nine");
+expect(pad2(42) == "42", "pad2 large");
+
+expect(formatClock(0) == "00:00:00", "clock zero");
+expect(formatClock(65000) == "00:01:05", "clock minutes");
+expect(formatClock(3661000) == "01:01:01", "clock hours");
+
+let notes = appendContent("", "first");
+notes = appendContent(notes, "second");
+expect(find(notes, "first") >= 0, "notes keep first");
+expect(find(notes, "second") >= 0, "notes keep second");
+
+print("shell app tests passed");

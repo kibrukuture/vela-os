@@ -1,0 +1,24 @@
+// Vela OS init: loads the service config, supervises it and exits with its
+// status. Runs as PID 1 on the ISO.
+import { parseService, supervise, Service } from "../supervisor.vela";
+
+let configPath = "/etc/vela/service.conf";
+if (!exists(configPath)) {
+  eprint("vela-init: no service config at /etc/vela/service.conf");
+  exit(1);
+}
+
+let service: Service = Service { name: "", command: "", maxRestarts: 0 };
+match parseService(readFile(configPath)) {
+  Ok(value) => {
+    service = value;
+  },
+  Err(message) => {
+    eprint(message);
+    exit(1);
+  },
+}
+
+print(service.name);
+print(service.command);
+exit(supervise(service));

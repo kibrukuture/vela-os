@@ -1,0 +1,40 @@
+import { backoffMs, parseService, shouldRestart, shutdownRequested } from "../supervisor.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let parsed = parseService("web\n/bin/echo hi\n2");
+match parsed {
+  Ok(service) => {
+    expect(service.name == "web", "service name");
+    expect(service.command == "/bin/echo hi", "service command");
+    expect(service.maxRestarts == 2, "service maxRestarts");
+  },
+  Err(message) => {
+    eprint(message);
+    exit(1);
+  },
+}
+
+let bad = parseService("\n\n");
+match bad {
+  Ok(value) => {
+    exit(1);
+  },
+  Err(message) => {
+    expect(message != "", "error message");
+  },
+}
+
+expect(shouldRestart(1, 0, 3), "restarts after a failure");
+expect(!shouldRestart(0, 0, 3), "stops after a clean exit");
+expect(!shouldRestart(1, 3, 3), "respects maxRestarts");
+expect(backoffMs(1) > 0, "positive backoff");
+expect(backoffMs(100) <= 2000, "backoff is capped");
+expect(!shutdownRequested(), "no shutdown requested");
+
+print("init tests passed");
