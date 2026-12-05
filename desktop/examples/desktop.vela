@@ -27,7 +27,7 @@ let menuBarExpected = blend(theme.menuBar, wallpaperTop, theme.menuBarAlpha / 25
 
 let w = ui.window(width, height, "Vela Desktop");
 ui.frame(w, theme.background);
-drawDesktop(w, theme, width, height, bands, "Vela", "9:41", 4, 3);
+drawDesktop(w, theme, width, height, bands, "Vela", "9:41", 4, 3, -1);
 
 expect(ui.pixel(w, 10, 30) == bandColor(wallpaperTop, wallpaperBottom, 1, bands), "wallpaper band");
 expect(ui.pixel(w, 10, height - 5) == wallpaperBottom, "wallpaper bottom");
@@ -49,7 +49,7 @@ let darkMenuExpected = blend(dark.menuBar, darkTop, dark.menuBarAlpha / 255);
 
 let w2 = ui.window(width, height, "Vela Desktop Dark");
 ui.frame(w2, dark.background);
-drawDesktop(w2, dark, width, height, bands, "Vela", "9:41", 4, 2);
+drawDesktop(w2, dark, width, height, bands, "Vela", "9:41", 4, 2, -1);
 
 expect(near(ui.pixel(w2, width / 2, 12), darkMenuExpected, 2), "dark menu bar blend");
 expect(ui.pixel(w2, 10, height - 5) == darkBottom, "dark wallpaper bottom");

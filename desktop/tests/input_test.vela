@@ -1,4 +1,4 @@
-import { dockSlotAt, dockX, slotScale } from "../lib/dock.vela";
+import { dockScaleAt, dockSlotAt, dockTotalWidth, dockX, slotScale } from "../lib/dock.vela";
 
 fn expect(condition: bool, message: string): void {
   if (!condition) {
@@ -25,5 +25,13 @@ expect(slotScale(500, slotX, icon) == 1, "no scale far away");
 expect(slotScale(282, slotX, icon) > slotScale(300, slotX, icon), "falls off with distance");
 expect(slotScale(300, slotX, icon) > slotScale(340, slotX, icon), "keeps falling");
 expect(slotScale(340, slotX, icon) >= 1, "never below 1");
+
+// Magnification widens the dock around the hovered slot.
+expect(dockTotalWidth(-1, width, slots) == 220, "dock width without hover");
+expect(dockTotalWidth(282, width, slots) > 220, "dock grows on hover");
+expect(dockScaleAt(-1, 0, width, slots) == 1, "no scale without hover");
+expect(dockScaleAt(282, 0, width, slots) == 1.5, "hovered slot scale");
+expect(dockScaleAt(282, 1, width, slots) > 1, "neighbor is magnified");
+expect(dockScaleAt(282, 1, width, slots) < 1.5, "neighbor is smaller than hovered");
 
 print("input tests passed");

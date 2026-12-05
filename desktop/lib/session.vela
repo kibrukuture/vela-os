@@ -21,7 +21,7 @@ fn runDesktop(frames: number): Window {
     let width = ui.width(w);
     let height = ui.height(w);
     ui.frame(w, theme.background);
-    drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, 3);
+    drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, 3, ui.mouseX());
     ui.present(w);
     let event = ui.poll(w);
     if (event == 1) {

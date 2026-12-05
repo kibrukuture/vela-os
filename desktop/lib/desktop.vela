@@ -1,6 +1,6 @@
 // Desktop chrome: wallpaper, top menu bar and dock.
 import { Theme, mix } from "./theme.vela";
-import { dockGap, dockIcon, dockX } from "./dock.vela";
+import { dockGap, dockIcon, dockScaleAt, dockTotalWidth } from "./dock.vela";
 import { label } from "../../ui/lib/vela-ui.vela";
 
 fn bandColor(top: number, bottom: number, index: number, bands: number): number {
@@ -55,21 +55,25 @@ fn drawDock(
   height: number,
   slots: number,
   running: number,
+  mouseX: number,
 ): void {
   let icon = dockIcon();
   let gap = dockGap();
-  let dockWidth = slots * icon + (slots + 1) * gap;
-  let x = dockX(width, slots);
+  let dockWidth = dockTotalWidth(mouseX, width, slots);
+  let x = (width - dockWidth) / 2;
   let y = height - 12 - 56;
   ui.roundRect(w, x, y, dockWidth, 56, 16, dockColor);
   ui.rect(w, x + 16, y, dockWidth - 32, 1, borderColor);
+  let cursor = x + gap;
   let i = 0;
   while (i < slots) {
-    let iconX = x + gap + i * (icon + gap);
-    ui.roundRect(w, iconX, y + 8, icon, icon, 10, slotColor(i));
+    let size = icon * dockScaleAt(mouseX, i, width, slots);
+    let iconY = y + 8 + (icon - size) / 2;
+    ui.roundRect(w, cursor, iconY, size, size, 10, slotColor(i));
     if (i < running) {
-      ui.circle(w, iconX + icon / 2, y + 52, 2, dotColor);
+      ui.circle(w, cursor + size / 2, y + 52, 2, dotColor);
     }
+    cursor = cursor + size + gap;
     i = i + 1;
   }
 }
@@ -84,8 +88,9 @@ fn drawDesktop(
   clock: string,
   slots: number,
   running: number,
+  mouseX: number,
 ): void {
   drawWallpaper(w, theme.wallpaperTop, theme.wallpaperBottom, width, height, bands);
   drawMenuBar(w, theme.menuBar, theme.menuBarAlpha, theme.menuBarText, width, appName, clock);
-  drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, slots, running);
+  drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, slots, running, mouseX);
 }

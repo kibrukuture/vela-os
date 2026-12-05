@@ -10,6 +10,7 @@ runExamples(
     { file: join(root, "examples", "desktop.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "chrome.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "desktop_loop.vela"), width: 720, height: 480 },
+    { file: join(root, "examples", "dock_hover.vela"), width: 720, height: 480 },
   ],
   out,
 );

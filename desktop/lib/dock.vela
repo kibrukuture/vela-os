@@ -39,3 +39,23 @@ fn slotScale(mouseX: number, slotX: number, icon: number): number {
   }
   return 1 + 0.5 * (1 - distance / reach);
 }
+
+// Scale of a dock slot for the mouse position, 1 when not hovering.
+fn dockScaleAt(mouseX: number, index: number, width: number, slots: number): number {
+  if (mouseX < 0) {
+    return 1;
+  }
+  let slotX = dockX(width, slots) + dockGap() + index * (dockIcon() + dockGap());
+  return slotScale(mouseX, slotX, dockIcon());
+}
+
+// Width of the dock with the magnified icons and their gaps.
+fn dockTotalWidth(mouseX: number, width: number, slots: number): number {
+  let total = (slots + 1) * dockGap();
+  let i = 0;
+  while (i < slots) {
+    total = total + dockIcon() * dockScaleAt(mouseX, i, width, slots);
+    i = i + 1;
+  }
+  return total;
+}

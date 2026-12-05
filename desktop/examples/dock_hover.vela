@@ -1,0 +1,32 @@
+import { drawDock, slotColor } from "../lib/desktop.vela";
+import { lightTheme } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let theme = lightTheme();
+let width = 720;
+let height = 480;
+
+let w = ui.window(width, height, "Dock Hover");
+
+// Without hover the first icon spans y = 420..460.
+ui.frame(w, theme.background);
+drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, 4, 3, -1);
+expect(ui.pixel(w, 284, 415) == theme.dock, "no hover above the icon");
+expect(ui.pixel(w, 282, 440) == slotColor(0), "icon center");
+
+// Hovering the first slot magnifies it around the mouse and recenters the dock.
+ui.frame(w, theme.background);
+drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, 4, 3, 282);
+expect(ui.pixel(w, 284, 415) == slotColor(0), "hovered icon grew");
+expect(ui.pixel(w, 284, 440) == slotColor(0), "hovered icon center");
+expect(ui.pixel(w, 246, 430) == theme.dock, "dock is recentered");
+
+let saved = ui.save(w, "/out/dock_hover.png");
+expect(saved, "saved png");
+print("dock hover passed");
