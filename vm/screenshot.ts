@@ -131,8 +131,11 @@ const checks: [string, boolean][] = [
   ["dock is drawn", pixel(image, 640, 760) === 0xFFFFFF],
   ["wallpaper reaches its bottom color", pixel(image, 10, 795) === 0xE8F0FF],
   ["desktop fills the display", pixel(image, 1279, 799) === 0xE8F0FF],
-  ["terminal window title bar", pixel(image, 300, 94) === 0xE8E8E8],
-  ["terminal window body", pixel(image, 300, 200) === 0xF2F2F7],
+  ["terminal window title bar", pixel(image, 200, 54) === 0xC7C7CC],
+  ["editor window title bar", pixel(image, 600, 54) === 0xE8E8E8],
+  ["terminal app content", pixel(image, 200, 120) === 0x1E1E1E],
+  ["calculator app content", pixel(image, 43, 291) === 0x2C2C2E],
+  ["editor app content", pixel(image, 700, 200) === 0xFFFFFF],
 ];
 
 let failed = false;

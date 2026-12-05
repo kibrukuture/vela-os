@@ -22,9 +22,13 @@ fn runDesktop(frames: number): Window {
   let workspaces = settings.workspaces;
   let theme = applyWallpaper(settingsTheme(settings), wallpaper);
   let wm = newWindowManager();
-  wm = openWindow(wm, "Terminal", 80, 80, 420, 260);
+  wm = openWindow(wm, "Terminal", 40, 40, 360, 200);
+  wm = openWindow(wm, "Calculator", 40, 260, 300, 240);
+  wm = openWindow(wm, "Editor", 460, 40, 420, 260);
   let registry = newAppRegistry();
   registry = registerWindow(registry, 0, 0);
+  registry = registerWindow(registry, 1, 1);
+  registry = registerWindow(registry, 2, 2);
   let count = 0;
   let running = true;
   while (running) {
@@ -33,11 +37,11 @@ fn runDesktop(frames: number): Window {
     ui.frame(w, theme.background);
     drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, 3, ui.mouseX());
     drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
-    // Draw the focused window's app content on top of the chrome.
+    // Draw every visible window's app content on top of the chrome.
     let index = 0;
     while (index < wm.windows.length()) {
       let window = wm.windows.get(index);
-      if (window.id == wm.focus && !window.minimized) {
+      if (!window.minimized) {
         let appId = appFor(registry.windows, window.id);
         if (appId >= 0) {
           drawAppContent(w, appId, window.x + 1, window.y + 29, window.width - 2, window.height - 30);
