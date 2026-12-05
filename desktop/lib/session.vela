@@ -3,6 +3,7 @@ import { drawDesktop } from "./desktop.vela";
 import { drawWindows, newWindowManager, openWindow } from "./wm.vela";
 import { pressWindow, releaseWindow, switchWorkspace, updateDrag } from "./interaction.vela";
 import { applyWallpaper, loadSettings, settingsTheme } from "./settings.vela";
+import { appFor, drawAppContent, newAppRegistry, registerWindow } from "./apps.vela";
 
 fn desktopWidth(): number {
   return 720;
@@ -22,6 +23,8 @@ fn runDesktop(frames: number): Window {
   let theme = applyWallpaper(settingsTheme(settings), wallpaper);
   let wm = newWindowManager();
   wm = openWindow(wm, "Terminal", 80, 80, 420, 260);
+  let registry = newAppRegistry();
+  registry = registerWindow(registry, 0, 0);
   let count = 0;
   let running = true;
   while (running) {
@@ -30,6 +33,18 @@ fn runDesktop(frames: number): Window {
     ui.frame(w, theme.background);
     drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, 3, ui.mouseX());
     drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
+    // Draw the focused window's app content on top of the chrome.
+    let index = 0;
+    while (index < wm.windows.length()) {
+      let window = wm.windows.get(index);
+      if (window.id == wm.focus && !window.minimized) {
+        let appId = appFor(registry.windows, window.id);
+        if (appId >= 0) {
+          drawAppContent(w, appId, window.x + 1, window.y + 29, window.width - 2, window.height - 30);
+        }
+      }
+      index = index + 1;
+    }
     ui.present(w);
     let event = ui.poll(w);
     let mouseX = ui.mouseX();

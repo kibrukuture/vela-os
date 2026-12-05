@@ -1,0 +1,39 @@
+import {
+  appById,
+  appFor,
+  drawAppContent,
+  newAppRegistry,
+  registerWindow,
+} from "../lib/apps.vela";
+import { drawWindow } from "../lib/decorations.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let w = ui.window(720, 480, "Apps");
+
+// The registry maps windows to apps.
+let registry = newAppRegistry();
+expect(registry.apps.length() == 6, "six apps");
+expect(appById(registry.apps, 1).title == "Calculator", "lookup by id");
+expect(appFor(registry.windows, 0) == -1, "no app yet");
+
+registry = registerWindow(registry, 0, 1);
+expect(appFor(registry.windows, 0) == 1, "window 0 has the calculator");
+expect(appFor(registry.windows, 3) == -1, "unknown window");
+
+// Render the calculator inside a window.
+ui.frame(w, 0x101820);
+drawWindow(w, 40, 40, 300, 240, "Calculator", 0xFFFFFF, 0xE8E8E8, 0x1D1D1F);
+drawAppContent(w, 1, 41, 69, 298, 210);
+
+expect(ui.pixel(w, 42, 70) == 0x2C2C2E, "app background");
+expect(ui.pixel(w, 60, 90) == 0x636366, "keypad key");
+
+let saved = ui.save(w, "/out/apps.png");
+expect(saved, "saved png");
+print("app model passed");

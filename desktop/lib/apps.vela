@@ -1,0 +1,161 @@
+// App registry: which app owns which window, and the app views.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface AppInfo {
+  id: number;
+  title: string;
+  iconColor: number;
+}
+
+interface AppWindow {
+  windowId: number;
+  appId: number;
+}
+
+interface AppRegistry {
+  apps: Vec<AppInfo>;
+  windows: Vec<AppWindow>;
+}
+
+fn defaultApps(): Vec<AppInfo> {
+  let apps: Vec<AppInfo> = vec();
+  apps.push(AppInfo { id: 0, title: "Terminal", iconColor: 0x007AFF });
+  apps.push(AppInfo { id: 1, title: "Calculator", iconColor: 0x34C759 });
+  apps.push(AppInfo { id: 2, title: "Editor", iconColor: 0xFF9F0A });
+  apps.push(AppInfo { id: 3, title: "Files", iconColor: 0xFF3B30 });
+  apps.push(AppInfo { id: 4, title: "Settings", iconColor: 0x8E8E93 });
+  apps.push(AppInfo { id: 5, title: "Clock", iconColor: 0xAF52DE });
+  return apps;
+}
+
+fn newAppRegistry(): AppRegistry {
+  return AppRegistry { apps: defaultApps(), windows: vec() };
+}
+
+fn registerWindow(registry: AppRegistry, windowId: number, appId: number): AppRegistry {
+  registry.windows.push(AppWindow { windowId: windowId, appId: appId });
+  return AppRegistry { apps: registry.apps, windows: registry.windows };
+}
+
+fn appFor(windows: Vec<AppWindow>, windowId: number): number {
+  let i = 0;
+  while (i < windows.length()) {
+    let entry = windows.get(i);
+    if (entry.windowId == windowId) {
+      return entry.appId;
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn appById(apps: Vec<AppInfo>, appId: number): AppInfo {
+  let i = 0;
+  while (i < apps.length()) {
+    let app = apps.get(i);
+    if (app.id == appId) {
+      return app;
+    }
+    i = i + 1;
+  }
+  return AppInfo { id: -1, title: "", iconColor: 0 };
+}
+
+// ---------------------------------------------------------------- app views
+
+fn drawTerminalView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0x1E1E1E);
+  label(w, x + 12, y + 12, "vela>", 0x34C759);
+  label(w, x + 12, y + 34, "welcome to vela os", 0xF5F5F7);
+}
+
+fn drawCalculatorView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0x2C2C2E);
+  let columns = 3;
+  let rows = 4;
+  let padding = 8;
+  let keyWidth = (width - padding * (columns + 1)) / columns;
+  let keyHeight = (height - padding * (rows + 1)) / rows;
+  let row = 0;
+  while (row < rows) {
+    let column = 0;
+    while (column < columns) {
+      let keyX = x + padding + column * (keyWidth + padding);
+      let keyY = y + padding + row * (keyHeight + padding);
+      ui.roundRect(w, keyX, keyY, keyWidth, keyHeight, 6, 0x636366);
+      column = column + 1;
+    }
+    row = row + 1;
+  }
+}
+
+fn drawEditorView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0xFFFFFF);
+  label(w, x + 12, y + 12, "fn main(): void {", 0x1D1D1F);
+  label(w, x + 12, y + 34, "  print(\"hello\");", 0x1D1D1F);
+  label(w, x + 12, y + 56, "}", 0x1D1D1F);
+}
+
+fn drawFilesView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0xF5F5F7);
+  let i = 0;
+  while (i < 4) {
+    ui.roundRect(w, x + 8, y + 8 + i * 28, width - 16, 24, 6, 0xFFFFFF);
+    i = i + 1;
+  }
+}
+
+fn drawSettingsView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0xF5F5F7);
+  let i = 0;
+  while (i < 5) {
+    ui.roundRect(w, x + 8, y + 8 + i * 28, width - 16, 24, 6, 0xFFFFFF);
+    ui.circle(w, x + 20, y + 20 + i * 28, 4, 0x007AFF);
+    i = i + 1;
+  }
+}
+
+fn drawClockView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0x1E1E1E);
+  let centerX = x + width / 2;
+  let centerY = y + height / 2;
+  ui.circle(w, centerX, centerY, height / 3, 0xF5F5F7);
+  ui.circle(w, centerX, centerY, height / 3 - 6, 0x1E1E1E);
+  label(w, centerX - 16, centerY - 8, "12:00", 0xF5F5F7);
+}
+
+// Renders the content of an app inside the given area.
+fn drawAppContent(
+  w: Window,
+  appId: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
+  if (appId == 0) {
+    drawTerminalView(w, x, y, width, height);
+    return;
+  }
+  if (appId == 1) {
+    drawCalculatorView(w, x, y, width, height);
+    return;
+  }
+  if (appId == 2) {
+    drawEditorView(w, x, y, width, height);
+    return;
+  }
+  if (appId == 3) {
+    drawFilesView(w, x, y, width, height);
+    return;
+  }
+  if (appId == 4) {
+    drawSettingsView(w, x, y, width, height);
+    return;
+  }
+  if (appId == 5) {
+    drawClockView(w, x, y, width, height);
+    return;
+  }
+  ui.rect(w, x, y, width, height, 0xF2F2F7);
+}
