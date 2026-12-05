@@ -1,0 +1,64 @@
+import {
+  applyWallpaper,
+  defaultSettings,
+  formatSettings,
+  loadSettings,
+  parseSettings,
+  saveSettings,
+  settingsTheme,
+} from "../lib/settings.vela";
+import { darkTheme, lightTheme } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Defaults.
+let defaults = defaultSettings();
+expect(defaults.theme == "light", "default theme");
+expect(defaults.wallpaper == 0, "default wallpaper");
+expect(defaults.workspaces == 1, "default workspaces");
+
+// Parsing valid values.
+let parsed = parseSettings("theme=dark\nworkspaces=3\nwallpaper=0x102030\n");
+expect(parsed.theme == "dark", "parsed theme");
+expect(parsed.wallpaper == 0x102030, "parsed wallpaper");
+expect(parsed.workspaces == 3, "parsed workspaces");
+
+// Invalid values fall back.
+let fallback = parseSettings("theme=purple\nworkspaces=0\nnonsense\n");
+expect(fallback.theme == "light", "fallback theme");
+expect(fallback.workspaces == 1, "fallback workspaces");
+
+// Round trip through the text format.
+let roundTrip = parseSettings(formatSettings(parsed));
+expect(roundTrip.theme == "dark", "round trip theme");
+expect(roundTrip.workspaces == 3, "round trip workspaces");
+
+// Persist and load from a file.
+expect(saveSettings("/tmp/vela-settings-test.conf", roundTrip), "save settings");
+let loaded = loadSettings("/tmp/vela-settings-test.conf");
+expect(loaded.theme == "dark", "loaded theme");
+expect(loaded.workspaces == 3, "loaded workspaces");
+expect(loaded.wallpaper == 0x102030, "loaded wallpaper");
+
+// A missing file loads defaults.
+let missing = loadSettings("/tmp/vela-settings-missing.conf");
+expect(missing.theme == "light", "missing file theme");
+
+// Themes and wallpaper application.
+let light = settingsTheme(defaultSettings());
+let dark = settingsTheme(parseSettings("theme=dark\n"));
+expect(light.background == lightTheme().background, "light theme applied");
+expect(dark.background == darkTheme().background, "dark theme applied");
+
+let themed = applyWallpaper(lightTheme(), 0x123456);
+expect(themed.wallpaperTop == 0x123456, "wallpaper applied");
+expect(themed.accent == lightTheme().accent, "other tokens kept");
+let unchanged = applyWallpaper(lightTheme(), 0);
+expect(unchanged.wallpaperTop == lightTheme().wallpaperTop, "zero keeps the theme wallpaper");
+
+print("settings tests passed");

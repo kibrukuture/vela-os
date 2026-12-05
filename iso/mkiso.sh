@@ -75,6 +75,11 @@ vela-desktop
 /usr/local/bin/vela-session
 3
 EOF
+cat > "$ROOTFS/etc/vela/desktop.conf" <<'EOF'
+theme=light
+wallpaper=0
+workspaces=2
+EOF
 
 # Pack the rootfs as the initramfs.
 (cd "$ROOTFS" && find . | sort | cpio -o -H newc 2>/dev/null) | gzip -9 > "$ISO/boot/initramfs.img"

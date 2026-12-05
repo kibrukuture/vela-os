@@ -1,0 +1,96 @@
+// Persistent desktop settings: theme, wallpaper and workspace count.
+import { darkTheme, lightTheme, Theme } from "./theme.vela";
+
+interface Settings {
+  theme: string;
+  wallpaper: number;
+  workspaces: number;
+}
+
+fn defaultSettings(): Settings {
+  return Settings { theme: "light", wallpaper: 0, workspaces: 1 };
+}
+
+// Parses `key=value` lines; unknown or invalid values keep their default.
+fn parseSettings(text: string): Settings {
+  let theme = "light";
+  let wallpaper = 0;
+  let workspaces = 1;
+
+  let rest = text;
+  while (rest != "") {
+    let lineEnd = find(rest, "\n");
+    let line = substring(rest, 0, stringLength(rest));
+    if (lineEnd >= 0) {
+      line = substring(rest, 0, lineEnd);
+      rest = substring(rest, lineEnd + 1, stringLength(rest) - lineEnd - 1);
+    } else {
+      rest = "";
+    }
+    let equals = find(line, "=");
+    if (equals >= 0) {
+      let key = trim(substring(line, 0, equals));
+      let value = trim(substring(line, equals + 1, stringLength(line) - equals - 1));
+      if (key == "theme") {
+        if (value == "dark") { theme = "dark"; }
+        if (value == "light") { theme = "light"; }
+      }
+      if (key == "wallpaper") {
+        wallpaper = parseNumber(value);
+      }
+      if (key == "workspaces") {
+        let count = parseNumber(value);
+        if (count >= 1) { workspaces = count; }
+      }
+    }
+  }
+  return Settings { theme: theme, wallpaper: wallpaper, workspaces: workspaces };
+}
+
+fn formatSettings(settings: Settings): string {
+  let theme = settings.theme;
+  let wallpaper = settings.wallpaper;
+  let workspaces = settings.workspaces;
+  return "theme=" + theme + "\nwallpaper=" + toString(wallpaper) + "\nworkspaces=" + toString(workspaces) + "\n";
+}
+
+fn loadSettings(path: string): Settings {
+  if (!exists(path)) {
+    return defaultSettings();
+  }
+  return parseSettings(readFile(path));
+}
+
+fn saveSettings(path: string, settings: Settings): bool {
+  return writeFile(path, formatSettings(settings));
+}
+
+fn settingsTheme(settings: Settings): Theme {
+  if (settings.theme == "dark") {
+    return darkTheme();
+  }
+  return lightTheme();
+}
+
+// Overrides the wallpaper gradient's top color; 0 keeps the theme's.
+fn applyWallpaper(theme: Theme, wallpaper: number): Theme {
+  let top = theme.wallpaperTop;
+  if (wallpaper != 0) {
+    top = wallpaper;
+  }
+  return Theme {
+    background: theme.background,
+    surface: theme.surface,
+    text: theme.text,
+    textMuted: theme.textMuted,
+    accent: theme.accent,
+    menuBar: theme.menuBar,
+    menuBarText: theme.menuBarText,
+    menuBarAlpha: theme.menuBarAlpha,
+    dock: theme.dock,
+    dockBorder: theme.dockBorder,
+    runningDot: theme.runningDot,
+    wallpaperTop: top,
+    wallpaperBottom: theme.wallpaperBottom,
+  };
+}

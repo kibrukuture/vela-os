@@ -2,7 +2,7 @@
 import { drawDesktop } from "./desktop.vela";
 import { drawWindows, newWindowManager, openWindow } from "./wm.vela";
 import { pressWindow, releaseWindow, switchWorkspace, updateDrag } from "./interaction.vela";
-import { lightTheme } from "./theme.vela";
+import { applyWallpaper, loadSettings, settingsTheme } from "./settings.vela";
 
 fn desktopWidth(): number {
   return 720;
@@ -16,7 +16,10 @@ fn desktopHeight(): number {
 // `frames` < 0 runs until a quit event.
 fn runDesktop(frames: number): Window {
   let w = ui.window(720, 480, "Vela Desktop");
-  let theme = lightTheme();
+  let settings = loadSettings("/etc/vela/desktop.conf");
+  let wallpaper = settings.wallpaper;
+  let workspaces = settings.workspaces;
+  let theme = applyWallpaper(settingsTheme(settings), wallpaper);
   let wm = newWindowManager();
   wm = openWindow(wm, "Terminal", 80, 80, 420, 260);
   let count = 0;
@@ -40,11 +43,9 @@ fn runDesktop(frames: number): Window {
     wm = updateDrag(wm, mouseX, mouseY, width, height);
     if (event == 2) {
       let key = ui.key(w);
-      if (key == 49) {
-        wm = switchWorkspace(wm, 0);
-      }
-      if (key == 50) {
-        wm = switchWorkspace(wm, 1);
+      let target = key - 49;
+      if (target >= 0 && target < workspaces) {
+        wm = switchWorkspace(wm, target);
       }
     }
     if (event == 1) {
