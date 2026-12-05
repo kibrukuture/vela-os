@@ -12,7 +12,8 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 # Alpine base rootfs: the Linux userland and apps come from the distribution.
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
-apk --root "$ROOTFS" --initdb --no-cache --no-scripts add alpine-base
+apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -26,6 +27,22 @@ mkdir -p "$ROOTFS/usr/local/bin"
 for program in vela-init vela-shell vela-clock vela-notes echo cat true false sleep env; do
   clang -O2 -o "$ROOTFS/usr/local/bin/$program" "/c/$program.c" -lm
 done
+clang -O2 -o "$ROOTFS/usr/local/bin/vela-desktop" /c/vela-desktop.c \
+  -lSDL2 -lSDL2_ttf -lSDL2_image -lm
+
+# The desktop session: prefer the cage Wayland compositor from Alpine.
+cat > "$ROOTFS/usr/local/bin/vela-session" <<'EOF'
+#!/bin/sh
+echo "vela-session: starting desktop"
+export XDG_RUNTIME_DIR=/run/vela
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+if command -v cage >/dev/null 2>&1; then
+  exec cage -s -- /usr/local/bin/vela-desktop
+fi
+exec /usr/local/bin/vela-desktop
+EOF
+chmod +x "$ROOTFS/usr/local/bin/vela-session"
 
 # PID 1: mount the pseudo filesystems, then hand over to the Vela init.
 cat > "$ROOTFS/init" <<'EOF'
@@ -34,6 +51,9 @@ mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev 2>/dev/null
 [ -e /dev/console ] || mknod /dev/console c 5 1
+modprobe virtio_pci 2>/dev/null
+modprobe virtio_gpu 2>/dev/null
+modprobe drm 2>/dev/null
 echo "Welcome to Vela OS"
 exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
 EOF
@@ -42,8 +62,8 @@ chmod +x "$ROOTFS/init"
 # The service supervised by the Vela init.
 mkdir -p "$ROOTFS/etc/vela"
 cat > "$ROOTFS/etc/vela/service.conf" <<'EOF'
-vela-shell
-/usr/local/bin/vela-shell
+vela-desktop
+/usr/local/bin/vela-session
 3
 EOF
 

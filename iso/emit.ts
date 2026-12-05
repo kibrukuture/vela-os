@@ -15,6 +15,7 @@ const programs: { name: string; file: string }[] = [
   { name: "vela-shell", file: "shell/apps/shell.vela" },
   { name: "vela-clock", file: "shell/apps/clock.vela" },
   { name: "vela-notes", file: "shell/apps/notes.vela" },
+  { name: "vela-desktop", file: "desktop/apps/desktop.vela" },
   { name: "echo", file: "coreutils/echo.vela" },
   { name: "cat", file: "coreutils/cat.vela" },
   { name: "true", file: "coreutils/true.vela" },

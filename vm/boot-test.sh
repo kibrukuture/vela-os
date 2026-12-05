@@ -49,7 +49,7 @@ pid=$!
 
 deadline=$(( $(date +%s) + 120 ))
 while [ "$(date +%s)" -lt "$deadline" ]; do
-  if grep -q "vela>" "$log" 2>/dev/null; then
+  if grep -q "vela-session: starting desktop" "$log" 2>/dev/null; then
     break
   fi
   sleep 2
@@ -64,9 +64,9 @@ if ! grep -q "Welcome to Vela OS" "$log"; then
   tail -20 "$log" >&2
   exit 1
 fi
-if ! grep -q "vela>" "$log"; then
-  echo "boot did not reach the Vela shell:" >&2
+if ! grep -q "vela-session: starting desktop" "$log"; then
+  echo "boot did not start the desktop session:" >&2
   tail -20 "$log" >&2
   exit 1
 fi
-echo "VM boot OK: Vela shell reached"
+echo "VM boot OK: desktop session started"

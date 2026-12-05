@@ -27,6 +27,8 @@ RUN apk add --no-cache --no-scripts \
 RUN apk add --no-cache --no-scripts binutils
 # Alpine ships libgcc_s.so.1 without the linker symlink.
 RUN ln -sf libgcc_s.so.1 /usr/lib/libgcc_s.so
+# SDL2 development files for the Vela desktop.
+RUN apk add --no-cache --no-scripts sdl2-dev sdl2_ttf-dev sdl2_image-dev
 COPY --from=vela-builder /c /c
 COPY vela-os/ /vela-os/
 ENTRYPOINT ["sh", "/vela-os/iso/mkiso.sh"]
