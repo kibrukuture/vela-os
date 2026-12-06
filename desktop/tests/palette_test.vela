@@ -6,8 +6,8 @@ import {
   fuzzyScore,
   newPalette,
   openPalette,
-  selectNext,
-  selectPrevious,
+  paletteSelectNext,
+  paletteSelectPrevious,
   selectedAction,
   selectedCommand,
 } from "../lib/palette.vela";
@@ -53,9 +53,9 @@ expect(selectedAction(palette.commands, palette.matches, palette.selected) == ""
 // Navigation wraps around.
 palette = newPalette(defaultCommands());
 palette = openPalette(palette);
-palette = selectPrevious(palette);
+palette = paletteSelectPrevious(palette);
 expect(palette.selected == 7, "previous wraps to the end");
-palette = selectNext(palette);
+palette = paletteSelectNext(palette);
 expect(palette.selected == 0, "next wraps to the start");
 
 palette = closePalette(palette);

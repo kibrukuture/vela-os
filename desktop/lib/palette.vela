@@ -132,7 +132,7 @@ fn backspaceQuery(palette: Palette): Palette {
   return refreshMatches(updated);
 }
 
-fn selectNext(palette: Palette): Palette {
+fn paletteSelectNext(palette: Palette): Palette {
   let selected = palette.selected + 1;
   if (selected >= palette.matches.length()) {
     selected = 0;
@@ -146,7 +146,7 @@ fn selectNext(palette: Palette): Palette {
   };
 }
 
-fn selectPrevious(palette: Palette): Palette {
+fn paletteSelectPrevious(palette: Palette): Palette {
   let selected = palette.selected - 1;
   if (selected < 0) {
     selected = palette.matches.length() - 1;

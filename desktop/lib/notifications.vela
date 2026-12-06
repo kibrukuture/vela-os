@@ -69,7 +69,7 @@ fn dismiss(center: NotificationCenter, id: number): NotificationCenter {
   return center;
 }
 
-fn count(items: Vec<Notification>): number {
+fn notificationCount(items: Vec<Notification>): number {
   return items.length();
 }
 

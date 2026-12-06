@@ -17,6 +17,23 @@ import { dockHit } from "./dock.vela";
 import { defaultStatus } from "./status.vela";
 import { closeMenu, closedMenu, drawDockMenu, menuX, menuY, openMenu } from "./dock_menu.vela";
 import { drawTerminalContent, newTerminalApp, pumpOutput, sendInput } from "./terminal_ui.vela";
+import {
+  appendQuery,
+  closePalette,
+  defaultCommands,
+  drawPalette,
+  newPalette,
+  openPalette,
+  paletteSelectNext,
+} from "./palette.vela";
+import { closedCenter, drawControlCenter, toggleCenter } from "./control_center.vela";
+import { drawLockScreen, lockScreen, unlockScreen, unlockedState } from "./lockscreen.vela";
+import {
+  drawToasts,
+  expire,
+  newNotificationCenter,
+  notify,
+} from "./notifications.vela";
 
 fn desktopWidth(): number {
   return 720;
@@ -51,11 +68,89 @@ fn runDesktop(frames: number): Window {
   registry = registerWindow(registry, 0, 0);
   registry = registerWindow(registry, 1, 1);
   registry = registerWindow(registry, 2, 2);
-  let count = 0;
-  let running = true;
   let dockMenu = closedMenu();
   let terminal = newTerminalApp("Shell");
+  let palette = newPalette(defaultCommands());
+  let center = closedCenter(workspaces);
+  let lock = unlockedState();
+  let notifications = newNotificationCenter();
+  let count = 0;
+  let running = true;
+
   while (running) {
+    let event = ui.poll(w);
+    let mouseX = ui.mouseX();
+    let mouseY = ui.mouseY();
+
+    if (event == 6) {
+      let slot = dockHit(mouseX, mouseY, ui.width(w), ui.height(w), 7);
+      if (slot >= 0) {
+        dockMenu = openMenu(dockMenu, slot);
+      }
+    }
+    if (event == 3) {
+      if (dockMenu.open) {
+        dockMenu = closeMenu(dockMenu);
+      } else {
+        let slot = dockHit(mouseX, mouseY, ui.width(w), ui.height(w), 7);
+        if (slot >= 0) {
+          let action = dockAction(registry.windows, slot);
+          if (action >= 0) {
+            wm = focusWindow(wm, action);
+          } else {
+            let app = appById(registry.apps, slot);
+            wm = openWindow(wm, app.title, 120, 120, 320, 220);
+            registry = registerWindow(registry, wm.focus, slot);
+            if (app.command != "") {
+              spawn(app.command);
+            }
+            notifications = notify(notifications, "Vela", app.title, 4000);
+          }
+        } else {
+          wm = pressWindow(wm, mouseX, mouseY);
+        }
+      }
+    }
+    if (event == 4) {
+      wm = releaseWindow(wm);
+    }
+    wm = updateDrag(wm, mouseX, mouseY, ui.width(w), ui.height(w));
+    if (event == 2) {
+      let key = ui.key(w);
+      if (key == 1073741882) {
+        center = toggleCenter(center);
+      }
+      if (key == 1073741883) {
+        palette = openPalette(palette);
+      }
+      if (key == 1073741884) {
+        lock = lockScreen(lock);
+      }
+      if (key == 27) {
+        palette = closePalette(palette);
+        lock = unlockScreen(lock);
+      }
+      if (key == 32 && palette.open) {
+        palette = paletteSelectNext(palette);
+      }
+      let target = key - 49;
+      if (target >= 0 && target < workspaces) {
+        wm = switchWorkspace(wm, target);
+      }
+    }
+    if (event == 7) {
+      if (palette.open) {
+        palette = appendQuery(palette, ui.text(w));
+      } else {
+        terminal = sendInput(terminal, ui.text(w));
+        terminal = pumpOutput(terminal);
+      }
+    }
+    if (event == 1) {
+      running = false;
+    }
+    notifications = expire(notifications, now());
+
     let width = ui.width(w);
     let height = ui.height(w);
     ui.frame(w, theme.background);
@@ -69,9 +164,10 @@ fn runDesktop(frames: number): Window {
         menu = appMenu(focusedApp);
       }
     }
-    drawDesktop(w, theme, width, height, 24, appName, menu, status, 7, mask, ui.mouseX());
+    drawDesktop(w, theme, width, height, 24, appName, menu, status, 7, mask, mouseX);
     drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
-    // Draw every visible window's app content on top of the chrome.
+
+    // Every visible window's app content on top of the chrome.
     let index = 0;
     while (index < wm.windows.length()) {
       let window = wm.windows.get(index);
@@ -96,6 +192,7 @@ fn runDesktop(frames: number): Window {
       }
       index = index + 1;
     }
+
     if (dockMenu.open) {
       drawDockMenu(
         w,
@@ -108,56 +205,41 @@ fn runDesktop(frames: number): Window {
         0x007AFF,
       );
     }
+    if (center.open) {
+      drawControlCenter(
+        w,
+        width,
+        true,
+        center.theme,
+        center.volume,
+        center.workspace,
+        center.workspaces,
+        0xFFFFFF,
+        0x1D1D1F,
+        0x007AFF,
+        0x8E8E93,
+      );
+    }
+    if (palette.open) {
+      drawPalette(w, width, palette, 0xFFFFFF, 0x1D1D1F, 0x007AFF, 0x8E8E93);
+    }
+    drawToasts(w, width, notifications, 3, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+    if (lock.locked) {
+      drawLockScreen(
+        w,
+        width,
+        height,
+        true,
+        lock.menuOpen,
+        lock.selected,
+        0xFFFFFF,
+        0xF5F5F7,
+        0x1D1D1F,
+        0x007AFF,
+      );
+    }
     ui.present(w);
-    let event = ui.poll(w);
-    let mouseX = ui.mouseX();
-    let mouseY = ui.mouseY();
-    if (event == 6) {
-      let slot = dockHit(mouseX, mouseY, width, height, 7);
-      if (slot >= 0) {
-        dockMenu = openMenu(dockMenu, slot);
-      }
-    }
-    if (event == 3) {
-      if (dockMenu.open) {
-        dockMenu = closeMenu(dockMenu);
-      } else {
-        let slot = dockHit(mouseX, mouseY, width, height, 7);
-        if (slot >= 0) {
-          let action = dockAction(registry.windows, slot);
-          if (action >= 0) {
-            wm = focusWindow(wm, action);
-          } else {
-            let app = appById(registry.apps, slot);
-            wm = openWindow(wm, app.title, 120, 120, 320, 220);
-            registry = registerWindow(registry, wm.focus, slot);
-            if (app.command != "") {
-              spawn(app.command);
-            }
-          }
-        } else {
-          wm = pressWindow(wm, mouseX, mouseY);
-        }
-      }
-    }
-    if (event == 4) {
-      wm = releaseWindow(wm);
-    }
-    wm = updateDrag(wm, mouseX, mouseY, width, height);
-    if (event == 2) {
-      let key = ui.key(w);
-      let target = key - 49;
-      if (target >= 0 && target < workspaces) {
-        wm = switchWorkspace(wm, target);
-      }
-    }
-    if (event == 7) {
-      terminal = sendInput(terminal, ui.text(w));
-      terminal = pumpOutput(terminal);
-    }
-    if (event == 1) {
-      running = false;
-    }
+
     count = count + 1;
     if (frames >= 0 && count >= frames) {
       running = false;

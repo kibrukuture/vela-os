@@ -21,7 +21,7 @@ fn closeMenu(menu: DockMenu): DockMenu {
   return DockMenu { open: false, slot: menu.slot, selected: 0 };
 }
 
-fn selectNext(menu: DockMenu): DockMenu {
+fn dockMenuSelectNext(menu: DockMenu): DockMenu {
   let selected = menu.selected + 1;
   if (selected > 2) {
     selected = 0;
@@ -29,7 +29,7 @@ fn selectNext(menu: DockMenu): DockMenu {
   return DockMenu { open: menu.open, slot: menu.slot, selected: selected };
 }
 
-fn selectPrevious(menu: DockMenu): DockMenu {
+fn dockMenuSelectPrevious(menu: DockMenu): DockMenu {
   let selected = menu.selected - 1;
   if (selected < 0) {
     selected = 2;

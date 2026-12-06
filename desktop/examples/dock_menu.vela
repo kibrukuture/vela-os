@@ -9,8 +9,8 @@ import {
   menuX,
   menuY,
   openMenu,
-  selectNext,
-  selectPrevious,
+  dockMenuSelectNext,
+  dockMenuSelectPrevious,
 } from "../lib/dock_menu.vela";
 
 fn expect(condition: bool, message: string): void {
@@ -27,11 +27,11 @@ menu = openMenu(menu, 2);
 expect(menu.open && menu.slot == 2, "opened on slot 2");
 expect(menu.selected == 0, "first item selected");
 
-menu = selectNext(menu);
+menu = dockMenuSelectNext(menu);
 expect(menu.selected == 1, "next item");
-menu = selectNext(selectNext(menu));
+menu = dockMenuSelectNext(dockMenuSelectNext(menu));
 expect(menu.selected == 0, "wraps");
-menu = selectPrevious(menu);
+menu = dockMenuSelectPrevious(menu);
 expect(menu.selected == 2, "previous wraps");
 
 expect(menuItem(0) == "Open", "open label");

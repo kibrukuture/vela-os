@@ -24,7 +24,7 @@ fn togglePowerMenu(state: LockState): LockState {
 }
 
 // Wraps around three entries: lock, restart, shutdown.
-fn selectNext(state: LockState): LockState {
+fn lockSelectNext(state: LockState): LockState {
   let next = state.selected + 1;
   if (next > 2) {
     next = 0;
@@ -32,7 +32,7 @@ fn selectNext(state: LockState): LockState {
   return LockState { locked: state.locked, menuOpen: state.menuOpen, selected: next };
 }
 
-fn selectPrevious(state: LockState): LockState {
+fn lockSelectPrevious(state: LockState): LockState {
   let previous = state.selected - 1;
   if (previous < 0) {
     previous = 2;
@@ -79,16 +79,16 @@ fn drawPowerMenu(
   if (!menuOpen) {
     return;
   }
-  let menuWidth = 200;
-  let itemHeight = 36;
-  let left = width / 2 - menuWidth / 2;
+  let powerWidth = 200;
+  let powerItemHeight = 36;
+  let left = width / 2 - powerWidth / 2;
   let top = height / 2 + 10;
-  ui.roundRect(w, left, top, menuWidth, itemHeight * 3 + 16, 12, surface);
+  ui.roundRect(w, left, top, powerWidth, powerItemHeight * 3 + 16, 12, surface);
   let i = 0;
   while (i < 3) {
-    let rowTop = top + 8 + i * itemHeight;
+    let rowTop = top + 8 + i * powerItemHeight;
     if (i == selected) {
-      ui.roundRect(w, left + 8, rowTop, menuWidth - 16, itemHeight - 8, 8, accent);
+      ui.roundRect(w, left + 8, rowTop, powerWidth - 16, powerItemHeight - 8, 8, accent);
       label(w, left + 16, rowTop + 6, actionName(i), 0xFFFFFF);
     } else {
       label(w, left + 16, rowTop + 6, actionName(i), text);
@@ -113,13 +113,13 @@ fn drawLockScreen(
     return;
   }
   ui.rectA(w, 0, 0, width, height, 0x000000, 160);
-  let panelWidth = 320;
-  let panelHeight = 200;
-  let left = width / 2 - panelWidth / 2;
-  let top = height / 2 - panelHeight / 2;
-  ui.roundRect(w, left, top, panelWidth, panelHeight, 16, background);
+  let lockWidth = 320;
+  let lockHeight = 200;
+  let left = width / 2 - lockWidth / 2;
+  let top = height / 2 - lockHeight / 2;
+  ui.roundRect(w, left, top, lockWidth, lockHeight, 16, background);
   label(w, left + 20, top + 20, "Vela OS", text);
   label(w, left + 20, top + 44, "Locked", text);
-  ui.circle(w, width / 2, top + panelHeight - 28, 16, accent);
+  ui.circle(w, width / 2, top + lockHeight - 28, 16, accent);
   drawPowerMenu(w, width, height, menuOpen, selected, surface, text, accent);
 }
