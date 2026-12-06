@@ -1,0 +1,40 @@
+import { defaultStatus, drawStatus, formatClock, volumeLevel } from "../lib/status.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let status = defaultStatus();
+expect(status.hours == 9 && status.minutes == 41, "default clock");
+expect(status.network, "network on");
+expect(status.volume == 60, "default volume");
+expect(status.battery == -1, "battery unknown");
+
+expect(formatClock(9, 41) == "09:41", "clock format");
+expect(formatClock(23, 5) == "23:05", "clock padding");
+expect(volumeLevel(0) == 0, "muted level");
+expect(volumeLevel(50) == 2, "half level");
+expect(volumeLevel(100) == 3, "full level");
+
+let w = ui.window(720, 480, "Status");
+
+// Everything on and full.
+ui.frame(w, 0x101820);
+drawStatus(w, 720, 9, 41, true, 100, 50, 0xF5F5F7, 0x007AFF);
+expect(ui.pixel(w, 610, 12) == 0x007AFF, "network bars");
+expect(ui.pixel(w, 657, 12) == 0x007AFF, "volume bars");
+expect(ui.pixel(w, 680, 13) == 0x34C759, "battery fill");
+
+// Network off, muted and no battery.
+ui.frame(w, 0x101820);
+drawStatus(w, 720, 9, 41, false, 0, -1, 0xF5F5F7, 0x007AFF);
+expect(ui.pixel(w, 610, 12) == 0x3A3A3C, "network off");
+expect(ui.pixel(w, 657, 12) == 0x3A3A3C, "volume muted");
+expect(ui.pixel(w, 680, 13) == 0x8E8E93, "battery shell");
+
+let saved = ui.save(w, "/out/status_bar.png");
+expect(saved, "saved png");
+print("status bar passed");

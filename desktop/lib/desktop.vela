@@ -1,5 +1,7 @@
 // Desktop chrome: wallpaper, top menu bar and dock.
 import { Theme, mix, whole } from "./theme.vela";
+import { Status } from "./status.vela";
+import { drawStatus } from "./status.vela";
 import { dockGap, dockIcon, dockScaleAt, dockTotalWidth } from "./dock.vela";
 import { label } from "../../ui/lib/vela-ui.vela";
 
@@ -32,15 +34,11 @@ fn drawMenuBar(
   appName: string,
   appColor: number,
   menu: string,
-  clock: string,
 ): void {
   ui.rectA(w, 0, 0, width, 24, barColor, barAlpha);
   ui.rect(w, 12, 8, 8, 8, appColor);
   label(w, 24, 4, appName, textColor);
   label(w, 140, 4, menu, textColor);
-  label(w, width - 140, 4, clock, textColor);
-  ui.rect(w, width - 24, 8, 8, 8, textColor);
-  ui.rect(w, width - 44, 8, 8, 8, textColor);
 }
 
 fn slotColor(index: number): number {
@@ -100,12 +98,23 @@ fn drawDesktop(
   bands: number,
   appName: string,
   menu: string,
-  clock: string,
+  status: Status,
   slots: number,
   runningBits: number,
   mouseX: number,
 ): void {
   drawWallpaper(w, theme.wallpaperTop, theme.wallpaperBottom, width, height, bands);
-  drawMenuBar(w, theme.menuBar, theme.menuBarAlpha, theme.menuBarText, width, appName, theme.accent, menu, clock);
+  drawMenuBar(w, theme.menuBar, theme.menuBarAlpha, theme.menuBarText, width, appName, theme.accent, menu);
+  drawStatus(
+    w,
+    width,
+    status.hours,
+    status.minutes,
+    status.network,
+    status.volume,
+    status.battery,
+    theme.menuBarText,
+    theme.accent,
+  );
   drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, slots, runningBits, mouseX);
 }

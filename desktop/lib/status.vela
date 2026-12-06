@@ -1,0 +1,85 @@
+// Live status model for the menu bar indicators.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Status {
+  hours: number;
+  minutes: number;
+  network: bool;
+  volume: number;
+  /** 0..100, or -1 when unknown (for example in a VM without a battery). */
+  battery: number;
+}
+
+fn defaultStatus(): Status {
+  return Status { hours: 9, minutes: 41, network: true, volume: 60, battery: -1 };
+}
+
+fn pad2(n: number): string {
+  if (n < 10) {
+    return "0" + toString(n);
+  }
+  return toString(n);
+}
+
+fn formatClock(hours: number, minutes: number): string {
+  return pad2(hours) + ":" + pad2(minutes);
+}
+
+fn volumeLevel(volume: number): number {
+  if (volume <= 0) { return 0; }
+  if (volume < 34) { return 1; }
+  if (volume < 67) { return 2; }
+  return 3;
+}
+
+fn drawStatus(
+  w: Window,
+  width: number,
+  hours: number,
+  minutes: number,
+  network: bool,
+  volume: number,
+  battery: number,
+  textColor: number,
+  accent: number,
+): void {
+  label(w, width - 320, 4, formatClock(hours, minutes), textColor);
+
+  // Network: three ascending bars, accent when connected.
+  let bars = 0;
+  if (network) {
+    bars = 3;
+  }
+  let i = 0;
+  while (i < 3) {
+    let color = 0x3A3A3C;
+    if (i < bars) {
+      color = accent;
+    }
+    ui.rect(w, width - 124 + i * 6, 18 - i * 4, 4, 4 + i * 4, color);
+    i = i + 1;
+  }
+
+  // Volume: a speaker plus one bar per level.
+  ui.rect(w, width - 84, 11, 6, 6, accent);
+  let level = volumeLevel(volume);
+  i = 0;
+  while (i < 3) {
+    let color = 0x3A3A3C;
+    if (i < level) {
+      color = accent;
+    }
+    ui.rect(w, width - 74 + i * 5, 14 - i * 2, 3, 4 + i * 2, color);
+    i = i + 1;
+  }
+
+  // Battery: outline plus a proportional fill.
+  ui.roundRect(w, width - 44, 9, 22, 10, 3, 0x8E8E93);
+  let fill = 0x34C759;
+  if (battery < 20) {
+    fill = 0xFF3B30;
+  }
+  if (battery > 0) {
+    ui.rect(w, width - 42, 11, 18 * battery / 100, 6, fill);
+  }
+}

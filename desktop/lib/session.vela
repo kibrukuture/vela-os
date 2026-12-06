@@ -14,6 +14,7 @@ import {
   runningMask,
 } from "./apps.vela";
 import { dockHit } from "./dock.vela";
+import { defaultStatus } from "./status.vela";
 
 fn desktopWidth(): number {
   return 720;
@@ -32,6 +33,7 @@ fn runDesktop(frames: number): Window {
   let workspaces = settings.workspaces;
   let theme = applyWallpaper(settingsTheme(settings), wallpaper);
   let wm = newWindowManager();
+  let status = defaultStatus();
   wm = openWindow(wm, "Terminal", 40, 40, 360, 200);
   wm = openWindow(wm, "Calculator", 40, 260, 300, 240);
   wm = openWindow(wm, "Editor", 460, 40, 420, 260);
@@ -55,7 +57,7 @@ fn runDesktop(frames: number): Window {
         menu = appMenu(focusedApp);
       }
     }
-    drawDesktop(w, theme, width, height, 24, appName, menu, "9:41", 7, mask, ui.mouseX());
+    drawDesktop(w, theme, width, height, 24, appName, menu, status, 7, mask, ui.mouseX());
     drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
     // Draw every visible window's app content on top of the chrome.
     let index = 0;
