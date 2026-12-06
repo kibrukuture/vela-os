@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools sway xkeyboard-config
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -47,14 +47,25 @@ done
 clang -O2 -o "$ROOTFS/usr/local/bin/vela-desktop" /c/vela-desktop.c \
   -lSDL2 -lSDL2_ttf -lSDL2_image -lm
 
-# The desktop session: prefer the cage Wayland compositor from Alpine.
+# The desktop session: sway is a multi-client compositor from Alpine, so the
+# Vela desktop and the Chromium entry can share the screen. cage is the
+# single-client fallback.
+mkdir -p "$ROOTFS/etc/vela"
+cat > "$ROOTFS/etc/vela/sway.conf" <<'EOF'
+default_border none
+default_floating_border none
+exec /usr/local/bin/vela-desktop
+EOF
 cat > "$ROOTFS/usr/local/bin/vela-session" <<'EOF'
 #!/bin/sh
 echo "vela-session: starting desktop"
 export XDG_RUNTIME_DIR=/run/vela
 mkdir -p "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
-# (no input override: QEMU provides devices)
+if command -v sway >/dev/null 2>&1; then
+  sway -c /etc/vela/sway.conf
+  echo "vela-session: sway exited"
+fi
 if command -v cage >/dev/null 2>&1; then
   cage -s -- /usr/local/bin/vela-desktop
   echo "vela-session: cage exited, falling back"
@@ -71,6 +82,7 @@ fi
 cat > "$ROOTFS/usr/local/bin/vela-browser" <<'EOF'
 #!/bin/sh
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/vela}
+echo "vela-browser: starting" >&2
 exec /usr/bin/chromium --ozone-platform=wayland --no-sandbox --user-data-dir=/tmp/chromium "$@"
 EOF
 chmod +x "$ROOTFS/usr/local/bin/vela-browser"
@@ -97,6 +109,9 @@ modprobe virtio_gpu 2>/dev/null
 modprobe virtio_net 2>/dev/null
 modprobe virtio_blk 2>/dev/null
 modprobe virtio_input 2>/dev/null
+modprobe xhci_pci 2>/dev/null
+modprobe usbhid 2>/dev/null
+modprobe hid_generic 2>/dev/null
 modprobe snd_hda_intel 2>/dev/null
 modprobe drm 2>/dev/null
 echo "vela-init: dri devices: $(ls /dev/dri 2>/dev/null)"
