@@ -189,6 +189,8 @@ if [ "$mounted" = "1" ]; then
   fi
   sync
 fi
+# Debug shell on the serial console, for scripted VM tests.
+setsid sh -c 'exec sh </dev/ttyAMA0 >/dev/ttyAMA0 2>&1' &
 echo "Welcome to Vela OS"
 exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
 EOF

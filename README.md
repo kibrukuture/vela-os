@@ -52,11 +52,10 @@ vela-os/vm/boot-test.sh
 
 ## Installing apps at runtime
 
-The root filesystem is a read-only squashfs. `apk add` inside the running VM
-works only in memory: an install **does not survive a reboot**. The dock has
-entries for Mail, Player, Images, PDF, Archive, Screenshot and Code; after
-`apk add <package>` they launch for that session. For a durable install, add
-the package to the ISO rootfs or install it onto the `/data` disk.
+The root filesystem is a read-only squashfs, so `apk add` cannot write it:
+runtime installs fail in the running VM, and an install therefore **does not survive a reboot**. The dock has entries for Mail, Player, Images, PDF,
+Archive, Screenshot and Code; install their packages (see `appPackage` in the
+app registry) into the ISO rootfs or the `/data` disk before boot.
 
 ## Documentation
 
