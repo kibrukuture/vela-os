@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -75,6 +75,7 @@ modprobe virtio_pci 2>/dev/null
 modprobe virtio_gpu 2>/dev/null
 modprobe virtio_net 2>/dev/null
 modprobe virtio_blk 2>/dev/null
+modprobe snd_hda_intel 2>/dev/null
 modprobe drm 2>/dev/null
 echo "vela-init: dri devices: $(ls /dev/dri 2>/dev/null)"
 # --no-scripts skipped dhcpcd's user creation, so recreate it here.
@@ -135,7 +136,7 @@ cat > "$ROOTFS/etc/vela/desktop.conf" <<'EOF'
 theme=light
 wallpaper=0
 workspaces=2
-volume=60
+volume=40
 EOF
 
 # Pack the rootfs as the initramfs.

@@ -32,7 +32,15 @@ fn runDesktop(frames: number): Window {
   let settings = loadSettings("/etc/vela/desktop.conf");
   let wallpaper = settings.wallpaper;
   let workspaces = settings.workspaces;
+  let volume = settings.volume;
   let theme = applyWallpaper(settingsTheme(settings), wallpaper);
+  if (exists("/usr/bin/amixer")) {
+    let set = spawn("amixer sset Master " + toString(volume) + "% unmute");
+    let status = wait(set);
+    print("vela-desktop: volume " + toString(volume) + " status " + toString(status));
+    let query = spawn("amixer sget Master");
+    wait(query);
+  }
   let wm = newWindowManager();
   let status = defaultStatus();
   wm = openWindow(wm, "Terminal", 40, 40, 360, 200);
