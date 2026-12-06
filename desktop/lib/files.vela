@@ -1,0 +1,145 @@
+// File manager: directory navigation, selection and open-with dispatch.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface FileEntry {
+  name: string;
+  isDirectory: bool;
+}
+
+interface FileManager {
+  path: string;
+  entries: Vec<FileEntry>;
+  selected: number;
+}
+
+fn loadEntries(path: string): Vec<FileEntry> {
+  let names = readDir(path);
+  let entries: Vec<FileEntry> = vec();
+  let i = 0;
+  while (i < names.length()) {
+    let name = names.get(i);
+    let directory = isDir(path + "/" + name);
+    entries.push(FileEntry { name: name, isDirectory: directory });
+    i = i + 1;
+  }
+  return entries;
+}
+
+fn refresh(manager: FileManager): FileManager {
+  let entries = loadEntries(manager.path);
+  return FileManager { path: manager.path, entries: entries, selected: 0 };
+}
+
+fn newFileManager(path: string): FileManager {
+  let manager = FileManager { path: path, entries: vec(), selected: 0 };
+  return refresh(manager);
+}
+
+// "/a/b/c" -> "/a/b", "/a" -> "/", "b" -> "".
+fn parentPath(path: string): string {
+  let last = -1;
+  let offset = 0;
+  let index = find(path, "/");
+  while (index >= 0) {
+    last = offset + index;
+    offset = last + 1;
+    index = find(substring(path, offset, stringLength(path) - offset), "/");
+  }
+  if (last < 0) {
+    return "";
+  }
+  if (last == 0) {
+    return "/";
+  }
+  return substring(path, 0, last);
+}
+
+fn navigateUp(manager: FileManager): FileManager {
+  let parent = parentPath(manager.path);
+  let target = manager.path;
+  if (parent != "") {
+    target = parent;
+  }
+  let updated = FileManager { path: target, entries: manager.entries, selected: 0 };
+  return refresh(updated);
+}
+
+fn openDirectory(manager: FileManager, path: string): FileManager {
+  let updated = FileManager { path: path, entries: manager.entries, selected: 0 };
+  return refresh(updated);
+}
+
+fn selectEntry(manager: FileManager, index: number): FileManager {
+  let selected = index;
+  if (selected < 0) {
+    selected = 0;
+  }
+  if (selected >= manager.entries.length()) {
+    selected = manager.entries.length() - 1;
+  }
+  if (selected < 0) {
+    selected = 0;
+  }
+  return FileManager { path: manager.path, entries: manager.entries, selected: selected };
+}
+
+fn selectByName(manager: FileManager, name: string): FileManager {
+  let selected = manager.selected;
+  let i = 0;
+  while (i < manager.entries.length()) {
+    if (manager.entries.get(i).name == name) {
+      selected = i;
+    }
+    i = i + 1;
+  }
+  return FileManager { path: manager.path, entries: manager.entries, selected: selected };
+}
+
+// Dispatches the selected entry: directory, editor, image or terminal.
+fn openWith(entries: Vec<FileEntry>, selected: number): string {
+  if (entries.length() == 0) {
+    return "";
+  }
+  let entry = entries.get(selected);
+  if (entry.isDirectory) {
+    return "directory";
+  }
+  if (find(entry.name, ".txt") >= 0) {
+    return "editor";
+  }
+  if (find(entry.name, ".vela") >= 0) {
+    return "editor";
+  }
+  if (find(entry.name, ".png") >= 0) {
+    return "image";
+  }
+  return "terminal";
+}
+
+fn drawFileManager(
+  w: Window,
+  width: number,
+  height: number,
+  manager: FileManager,
+  background: number,
+  text: number,
+  accent: number,
+): void {
+  ui.rect(w, 0, 0, width, height, background);
+  ui.rect(w, 0, 0, 160, height, 0xE8E8ED);
+  label(w, 12, 12, manager.path, text);
+  let i = 0;
+  while (i < manager.entries.length()) {
+    let entry = manager.entries.get(i);
+    let top = 40 + i * 26;
+    if (i == manager.selected) {
+      ui.roundRect(w, 168, top, width - 180, 22, 6, accent);
+    }
+    let color = text;
+    if (entry.isDirectory) {
+      color = 0x007AFF;
+    }
+    label(w, 176, top + 4, entry.name, color);
+    i = i + 1;
+  }
+}

@@ -1,0 +1,26 @@
+import { drawFileManager, newFileManager, selectByName } from "../lib/files.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let setup = spawn("rm -rf /tmp/vela-fm-render && mkdir -p /tmp/vela-fm-render/docs && echo hi > /tmp/vela-fm-render/readme.txt");
+wait(setup);
+
+let manager = newFileManager("/tmp/vela-fm-render");
+manager = selectByName(manager, "docs");
+let selected = manager.selected;
+
+let w = ui.window(640, 400, "Files");
+ui.frame(w, 0x101820);
+drawFileManager(w, 640, 400, manager, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+
+expect(ui.pixel(w, 300, 40 + selected * 26 + 10) == 0x007AFF, "selection highlight");
+expect(ui.pixel(w, 20, 200) == 0xE8E8ED, "sidebar");
+
+let saved = ui.save(w, "/out/files_render.png");
+expect(saved, "saved png");
+print("files render passed");

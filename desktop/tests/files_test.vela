@@ -1,0 +1,59 @@
+import {
+  navigateUp,
+  newFileManager,
+  openDirectory,
+  openWith,
+  parentPath,
+  selectByName,
+  selectEntry,
+} from "../lib/files.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Build a real tree with the shell.
+let setup = spawn("rm -rf /tmp/vela-fm-test && mkdir -p /tmp/vela-fm-test/sub && echo one > /tmp/vela-fm-test/one.txt && echo two > /tmp/vela-fm-test/two.txt && echo inner > /tmp/vela-fm-test/sub/inner.txt");
+wait(setup);
+
+let manager = newFileManager("/tmp/vela-fm-test");
+expect(manager.entries.length() == 3, "three entries");
+
+// Directories are classified.
+let subIsDirectory = false;
+let i = 0;
+while (i < manager.entries.length()) {
+  let entry = manager.entries.get(i);
+  if (entry.name == "sub" && entry.isDirectory) {
+    subIsDirectory = true;
+  }
+  i = i + 1;
+}
+expect(subIsDirectory, "sub is a directory");
+
+// Selection is clamped.
+manager = selectEntry(manager, 99);
+expect(manager.selected == 2, "selection clamped high");
+manager = selectEntry(manager, -5);
+expect(manager.selected == 0, "selection clamped low");
+
+// Open-with dispatch by entry kind.
+manager = selectByName(manager, "one.txt");
+expect(openWith(manager.entries, manager.selected) == "editor", "text opens the editor");
+manager = selectByName(manager, "sub");
+expect(openWith(manager.entries, manager.selected) == "directory", "directory dispatch");
+
+// Navigation.
+manager = openDirectory(manager, "/tmp/vela-fm-test/sub");
+expect(manager.entries.length() == 1, "nested file");
+expect(parentPath("/tmp/vela-fm-test/sub") == "/tmp/vela-fm-test", "parent path");
+expect(parentPath("/a") == "/", "root parent");
+expect(parentPath("name") == "", "no parent");
+manager = navigateUp(manager);
+expect(manager.path == "/tmp/vela-fm-test", "navigated up");
+expect(manager.entries.length() == 3, "entries refreshed");
+
+print("file manager tests passed");
