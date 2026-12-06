@@ -32,7 +32,7 @@ socket="$here/out/qmp.sock"
 rm -f "$before" "$after" "$log" "$socket"
 
 qemu-system-aarch64 \
-  -M virt -accel hvf -cpu host -m 4096 \
+  -M virt -accel hvf -cpu host -m 2048 \
   -bios "$firmware" \
   -device virtio-gpu-pci -device virtio-keyboard-pci \
   -device qemu-xhci -device usb-tablet \

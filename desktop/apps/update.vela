@@ -1,0 +1,13 @@
+// vela-update <squashfs image> <version>
+//
+// Stages a new root image on the data disk. The next boot prefers it.
+if (argCount() < 3) {
+  eprint("usage: vela-update <image> <version>");
+  exit(1);
+}
+
+let command = "mkdir -p /data/update && cp " + args(1) + " /data/update/rootfs.squashfs && echo " + args(2) + " > /data/update/version && sync";
+let process = spawn(command);
+let status = wait(process);
+print("update staged: " + toString(status));
+exit(status);

@@ -41,7 +41,7 @@ cp -a /lib/modules/. "$ROOTFS/lib/modules/"
 
 # Vela userspace binaries (the rootfs provides musl).
 mkdir -p "$ROOTFS/usr/local/bin"
-for program in vela-init vela-shell vela-clock vela-notes echo cat true false sleep env; do
+for program in vela-init vela-shell vela-clock vela-notes echo cat true false sleep env vela-update; do
   clang -O2 -o "$ROOTFS/usr/local/bin/$program" "/c/$program.c" -lm
 done
 clang -O2 -o "$ROOTFS/usr/local/bin/vela-desktop" /c/vela-desktop.c \
@@ -191,6 +191,7 @@ if [ "$mounted" = "1" ]; then
 fi
 # Debug shell on the serial console, for scripted VM tests.
 setsid sh -c 'exec sh </dev/ttyAMA0 >/dev/ttyAMA0 2>&1' &
+echo "vela-init: version $(cat /etc/vela/version 2>/dev/null)"
 echo "Welcome to Vela OS"
 exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
 EOF
@@ -203,6 +204,7 @@ vela-desktop
 /usr/local/bin/vela-session
 3
 EOF
+echo "1.0.0" > "$ROOTFS/etc/vela/version"
 cat > "$ROOTFS/etc/vela/desktop.conf" <<'EOF'
 theme=light
 wallpaper=0
@@ -227,7 +229,7 @@ done
 
 insmods=""
 kernel_version=$(ls /lib/modules | head -1)
-modules=$(for module in virtio_pci virtio_blk isofs squashfs vfat loop; do
+modules=$(for module in virtio_pci virtio_blk isofs squashfs vfat loop ext4; do
   modprobe -d / -S "$kernel_version" --show-depends "$module" 2>/dev/null | awk '/^insmod/ { print $2 }'
 done | awk '!seen[$0]++')
 for module in $modules; do
@@ -246,9 +248,9 @@ mount -t devtmpfs dev /dev 2>/dev/null
 mkdir -p /dev/shm
 mount -t tmpfs tmpfs /dev/shm 2>/dev/null
 @INSMODS@
-mkdir -p /media /newroot
+mkdir -p /media /newroot /newroot/data
 echo "vela: block devices: $(ls /dev | grep -E '^(vd|sd|sr)' | tr '\n' ' ')"
-echo "vela: filesystems: $(grep -E 'iso9660|squashfs|vfat' /proc/filesystems | tr '\n' ' ')"
+echo "vela: filesystems: $(grep -E 'iso9660|squashfs|vfat|ext4' /proc/filesystems | tr '\n' ' ')"
 for device in /dev/vdb /dev/vda /dev/sda /dev/sr0; do
   echo "vela: trying $device"
   if [ -b "$device" ] && mount -t iso9660 -o ro "$device" /media 2>/dev/null; then
@@ -264,11 +266,20 @@ if [ ! -f /media/boot/rootfs.squashfs ]; then
     fi
   done
 fi
-if [ ! -f /media/boot/rootfs.squashfs ]; then
+# The data disk may hold a staged update.
+if [ -b /dev/vda ]; then
+  mount -t ext4 /dev/vda /newroot/data 2>/dev/null || true
+fi
+rootfs=/media/boot/rootfs.squashfs
+if [ -f /newroot/data/update/rootfs.squashfs ]; then
+  rootfs=/newroot/data/update/rootfs.squashfs
+  echo "vela: booting staged update $(cat /newroot/data/update/version 2>/dev/null)"
+fi
+if [ ! -f "$rootfs" ]; then
   echo "vela: rootfs not found"
   exec /bin/sh
 fi
-mount -t squashfs -o ro /media/boot/rootfs.squashfs /newroot
+mount -t squashfs -o ro "$rootfs" /newroot
 mount --move /proc /newroot/proc
 mount --move /sys /newroot/sys
 mount --move /dev /newroot/dev
