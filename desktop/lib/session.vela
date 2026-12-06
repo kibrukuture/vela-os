@@ -2,7 +2,8 @@
 import { drawDesktop } from "./desktop.vela";
 import { drawWindows, focusWindow, newWindowManager, openWindow } from "./wm.vela";
 import { pressWindow, releaseWindow, switchWorkspace, updateDrag } from "./interaction.vela";
-import { applyWallpaper, loadSettings, settingsTheme } from "./settings.vela";
+import { applyWallpaper, loadSettings, saveSettings, Settings } from "./settings.vela";
+import { darkTheme, lightTheme } from "./theme.vela";
 import {
   appById,
   appFor,
@@ -26,7 +27,7 @@ import {
   openPalette,
   paletteSelectNext,
 } from "./palette.vela";
-import { closedCenter, drawControlCenter, toggleCenter } from "./control_center.vela";
+import { closedCenter, drawControlCenter, toggleCenter, toggleTheme } from "./control_center.vela";
 import { drawLockScreen, lockScreen, unlockScreen, unlockedState } from "./lockscreen.vela";
 import {
   drawToasts,
@@ -51,7 +52,7 @@ fn runDesktop(frames: number): Window {
   let wallpaper = settings.wallpaper;
   let workspaces = settings.workspaces;
   let volume = settings.volume;
-  let theme = applyWallpaper(settingsTheme(settings), wallpaper);
+  let themeName = settings.theme;
   if (exists("/usr/bin/amixer")) {
     let set = spawn("amixer sset Master " + toString(volume) + "% unmute");
     let status = wait(set);
@@ -72,6 +73,9 @@ fn runDesktop(frames: number): Window {
   let terminal = newTerminalApp("Shell");
   let palette = newPalette(defaultCommands());
   let center = closedCenter(workspaces);
+  if (themeName == "dark") {
+    center = toggleTheme(center);
+  }
   let lock = unlockedState();
   let notifications = newNotificationCenter();
   let count = 0;
@@ -130,6 +134,16 @@ fn runDesktop(frames: number): Window {
         palette = closePalette(palette);
         lock = unlockScreen(lock);
       }
+      if (key == 1073741885) {
+        center = toggleTheme(center);
+        themeName = center.theme;
+        // A copy, so themeName stays usable for rendering this frame.
+        let persisted = substring(themeName, 0, stringLength(themeName));
+        saveSettings(
+          "/etc/vela/desktop.conf",
+          Settings { theme: persisted, wallpaper: wallpaper, workspaces: workspaces, volume: volume },
+        );
+      }
       if (key == 32 && palette.open) {
         palette = paletteSelectNext(palette);
       }
@@ -153,6 +167,10 @@ fn runDesktop(frames: number): Window {
 
     let width = ui.width(w);
     let height = ui.height(w);
+    let theme = applyWallpaper(lightTheme(), wallpaper);
+    if (themeName == "dark") {
+      theme = applyWallpaper(darkTheme(), wallpaper);
+    }
     ui.frame(w, theme.background);
     let mask = runningMask(registry.windows, 7);
     let appName = "Vela";

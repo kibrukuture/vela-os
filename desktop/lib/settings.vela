@@ -81,6 +81,13 @@ fn settingsTheme(settings: Settings): Theme {
   return lightTheme();
 }
 
+fn themeFor(name: string): Theme {
+  if (name == "dark") {
+    return darkTheme();
+  }
+  return lightTheme();
+}
+
 // Overrides the wallpaper gradient's top color; 0 keeps the theme's.
 fn applyWallpaper(theme: Theme, wallpaper: number): Theme {
   let top = theme.wallpaperTop;

@@ -1,0 +1,45 @@
+import { drawDesktop } from "../lib/desktop.vela";
+import { loadSettings, saveSettings, themeFor, Settings } from "../lib/settings.vela";
+import { defaultStatus } from "../lib/status.vela";
+import { darkTheme, lightTheme } from "../lib/theme.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Theme lookup.
+expect(themeFor("light").background == lightTheme().background, "light theme");
+expect(themeFor("dark").background == darkTheme().background, "dark theme");
+expect(themeFor("unknown").background == lightTheme().background, "unknown falls back to light");
+
+// Both themes render differently.
+let w = ui.window(720, 480, "Theme Switch");
+
+ui.frame(w, 0x101820);
+drawDesktop(w, themeFor("light"), 720, 480, 24, "Vela", "File", defaultStatus(), 4, 3, -1);
+let lightMenu = ui.pixel(w, 360, 12);
+let lightDock = ui.pixel(w, 360, 440);
+
+ui.frame(w, 0x101820);
+drawDesktop(w, themeFor("dark"), 720, 480, 24, "Vela", "File", defaultStatus(), 4, 3, -1);
+let darkMenu = ui.pixel(w, 360, 12);
+let darkDock = ui.pixel(w, 360, 440);
+
+expect(lightMenu != darkMenu, "menu bar changes with the theme");
+expect(lightDock != darkDock, "dock changes with the theme");
+
+// A switch is persisted and loaded back.
+saveSettings(
+  "/tmp/vela-theme-test.conf",
+  Settings { theme: "dark", wallpaper: 0, workspaces: 2, volume: 40 },
+);
+let loaded = loadSettings("/tmp/vela-theme-test.conf");
+expect(loaded.theme == "dark", "theme persisted");
+expect(themeFor(loaded.theme).background == darkTheme().background, "loaded theme applied");
+
+let saved = ui.save(w, "/out/theme_switch.png");
+expect(saved, "saved png");
+print("theme switch passed");
