@@ -1,0 +1,66 @@
+import {
+  cycleWallpaper,
+  newSettingsApp,
+  nextRow,
+  previousRow,
+  rowLabel,
+  toggleTheme,
+  volumeDown,
+  volumeUp,
+} from "../lib/settings_app.vela";
+import { defaultSettings } from "../lib/settings.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let app = newSettingsApp(defaultSettings());
+expect(app.selected == 0, "starts on the first row");
+expect(app.settings.theme == "light", "light theme");
+
+// Row navigation wraps.
+app = nextRow(app);
+expect(app.selected == 1, "next row");
+app = nextRow(app);
+app = nextRow(app);
+expect(app.selected == 0, "wraps around");
+app = previousRow(app);
+expect(app.selected == 2, "previous wraps");
+
+// Theme toggles both ways.
+let themed = toggleTheme(newSettingsApp(defaultSettings()));
+expect(themed.settings.theme == "dark", "theme toggled");
+let unthemed = toggleTheme(themed);
+expect(unthemed.settings.theme == "light", "theme toggles back");
+
+// Wallpaper cycles through presets.
+let wallpapered = cycleWallpaper(newSettingsApp(defaultSettings()));
+expect(wallpapered.settings.wallpaper == 0x101820, "wallpaper cycled");
+wallpapered = cycleWallpaper(wallpapered);
+expect(wallpapered.settings.wallpaper == 0xA8C8FF, "wallpaper cycled again");
+wallpapered = cycleWallpaper(wallpapered);
+expect(wallpapered.settings.wallpaper == 0, "wallpaper wraps");
+
+// Volume steps and clamps.
+let loud = newSettingsApp(defaultSettings());
+loud = volumeUp(loud);
+expect(loud.settings.volume == 70, "volume up");
+loud = volumeUp(volumeUp(volumeUp(loud)));
+expect(loud.settings.volume == 100, "volume capped");
+loud = volumeUp(loud);
+expect(loud.settings.volume == 100, "stays capped");
+let quiet = newSettingsApp(defaultSettings());
+quiet = volumeDown(volumeDown(quiet));
+expect(quiet.settings.volume == 40, "volume down");
+quiet = volumeDown(volumeDown(volumeDown(volumeDown(quiet))));
+expect(quiet.settings.volume == 0, "volume floored");
+
+// Row labels.
+expect(rowLabel(0) == "Theme", "theme row");
+expect(rowLabel(1) == "Wallpaper", "wallpaper row");
+expect(rowLabel(2) == "Volume", "volume row");
+
+print("settings app tests passed");

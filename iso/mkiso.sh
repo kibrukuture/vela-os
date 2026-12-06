@@ -107,6 +107,7 @@ cat > "$ROOTFS/etc/vela/desktop.conf" <<'EOF'
 theme=light
 wallpaper=0
 workspaces=2
+volume=60
 EOF
 
 # Pack the rootfs as the initramfs.

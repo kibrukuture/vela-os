@@ -24,6 +24,7 @@ runExamples(
     { file: join(root, "examples", "browser_entry.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "status_bar.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "files_render.vela"), width: 640, height: 400 },
+    { file: join(root, "examples", "settings_app.vela"), width: 480, height: 260 },
   ],
   out,
 );

@@ -5,10 +5,11 @@ interface Settings {
   theme: string;
   wallpaper: number;
   workspaces: number;
+  volume: number;
 }
 
 fn defaultSettings(): Settings {
-  return Settings { theme: "light", wallpaper: 0, workspaces: 1 };
+  return Settings { theme: "light", wallpaper: 0, workspaces: 1, volume: 60 };
 }
 
 // Parses `key=value` lines; unknown or invalid values keep their default.
@@ -16,6 +17,7 @@ fn parseSettings(text: string): Settings {
   let theme = "light";
   let wallpaper = 0;
   let workspaces = 1;
+  let volume = 60;
 
   let rest = text;
   while (rest != "") {
@@ -42,16 +44,23 @@ fn parseSettings(text: string): Settings {
         let count = parseNumber(value);
         if (count >= 1) { workspaces = count; }
       }
+      if (key == "volume") {
+        let level = parseNumber(value);
+        if (level < 0) { level = 0; }
+        if (level > 100) { level = 100; }
+        volume = level;
+      }
     }
   }
-  return Settings { theme: theme, wallpaper: wallpaper, workspaces: workspaces };
+  return Settings { theme: theme, wallpaper: wallpaper, workspaces: workspaces, volume: volume };
 }
 
 fn formatSettings(settings: Settings): string {
   let theme = settings.theme;
   let wallpaper = settings.wallpaper;
   let workspaces = settings.workspaces;
-  return "theme=" + theme + "\nwallpaper=" + toString(wallpaper) + "\nworkspaces=" + toString(workspaces) + "\n";
+  let volume = settings.volume;
+  return "theme=" + theme + "\nwallpaper=" + toString(wallpaper) + "\nworkspaces=" + toString(workspaces) + "\nvolume=" + toString(volume) + "\n";
 }
 
 fn loadSettings(path: string): Settings {

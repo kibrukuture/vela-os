@@ -1,0 +1,32 @@
+import { drawSettingsApp, newSettingsApp, nextRow, toggleTheme } from "../lib/settings_app.vela";
+import { defaultSettings } from "../lib/settings.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 480;
+let height = 260;
+let accent = 0x007AFF;
+let w = ui.window(width, height, "Settings");
+
+// Initial state: first row selected, theme switch off.
+drawSettingsApp(w, newSettingsApp(defaultSettings()), width, height, 0xFFFFFF, 0x1D1D1F, accent);
+expect(ui.pixel(w, 100, 50) == accent, "selected row");
+expect(ui.pixel(w, width - 60, 58) == 0xB0B0B5, "theme pill off");
+
+// Theme toggled on.
+drawSettingsApp(w, toggleTheme(newSettingsApp(defaultSettings())), width, height, 0xFFFFFF, 0x1D1D1F, accent);
+expect(ui.pixel(w, width - 60, 58) == accent, "theme pill on");
+
+// Second row selected.
+drawSettingsApp(w, nextRow(newSettingsApp(defaultSettings())), width, height, 0xFFFFFF, 0x1D1D1F, accent);
+expect(ui.pixel(w, 100, 94) == accent, "second row selected");
+expect(ui.pixel(w, 100, 50) == 0xFFFFFF, "first row unselected");
+
+let saved = ui.save(w, "/out/settings_app.png");
+expect(saved, "saved png");
+print("settings app render passed");

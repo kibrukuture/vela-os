@@ -1,0 +1,134 @@
+// Settings app: model and view.
+import { label } from "../../ui/lib/vela-ui.vela";
+import { Settings } from "./settings.vela";
+
+interface SettingsApp {
+  settings: Settings;
+  selected: number;
+}
+
+fn newSettingsApp(settings: Settings): SettingsApp {
+  return SettingsApp { settings: settings, selected: 0 };
+}
+
+fn rowLabel(index: number): string {
+  if (index == 0) { return "Theme"; }
+  if (index == 1) { return "Wallpaper"; }
+  return "Volume";
+}
+
+fn nextRow(app: SettingsApp): SettingsApp {
+  let selected = app.selected + 1;
+  if (selected > 2) {
+    selected = 0;
+  }
+  return SettingsApp { settings: app.settings, selected: selected };
+}
+
+fn previousRow(app: SettingsApp): SettingsApp {
+  let selected = app.selected - 1;
+  if (selected < 0) {
+    selected = 2;
+  }
+  return SettingsApp { settings: app.settings, selected: selected };
+}
+
+fn toggleTheme(app: SettingsApp): SettingsApp {
+  let settings = app.settings;
+  let theme = settings.theme;
+  if (theme == "light") {
+    theme = "dark";
+  } else {
+    theme = "light";
+  }
+  let updated = Settings {
+    theme: theme,
+    wallpaper: settings.wallpaper,
+    workspaces: settings.workspaces,
+    volume: settings.volume,
+  };
+  return SettingsApp { settings: updated, selected: app.selected };
+}
+
+fn cycleWallpaper(app: SettingsApp): SettingsApp {
+  let settings = app.settings;
+  let wallpaper = 0;
+  if (settings.wallpaper == 0) { wallpaper = 0x101820; }
+  if (settings.wallpaper == 0x101820) { wallpaper = 0xA8C8FF; }
+  let updated = Settings {
+    theme: settings.theme,
+    wallpaper: wallpaper,
+    workspaces: settings.workspaces,
+    volume: settings.volume,
+  };
+  return SettingsApp { settings: updated, selected: app.selected };
+}
+
+fn volumeUp(app: SettingsApp): SettingsApp {
+  let settings = app.settings;
+  let volume = settings.volume + 10;
+  if (volume > 100) {
+    volume = 100;
+  }
+  let updated = Settings {
+    theme: settings.theme,
+    wallpaper: settings.wallpaper,
+    workspaces: settings.workspaces,
+    volume: volume,
+  };
+  return SettingsApp { settings: updated, selected: app.selected };
+}
+
+fn volumeDown(app: SettingsApp): SettingsApp {
+  let settings = app.settings;
+  let volume = settings.volume - 10;
+  if (volume < 0) {
+    volume = 0;
+  }
+  let updated = Settings {
+    theme: settings.theme,
+    wallpaper: settings.wallpaper,
+    workspaces: settings.workspaces,
+    volume: volume,
+  };
+  return SettingsApp { settings: updated, selected: app.selected };
+}
+
+fn settingValue(settings: Settings, index: number): string {
+  if (index == 0) { return settings.theme; }
+  if (index == 1) { return toString(settings.wallpaper); }
+  return toString(settings.volume);
+}
+
+fn settingOn(settings: Settings, index: number): bool {
+  if (index == 0) { return settings.theme == "dark"; }
+  if (index == 1) { return settings.wallpaper != 0; }
+  return settings.volume > 0;
+}
+
+fn drawSettingsApp(
+  w: Window,
+  app: SettingsApp,
+  width: number,
+  height: number,
+  background: number,
+  text: number,
+  accent: number,
+): void {
+  ui.rect(w, 0, 0, width, height, background);
+  let i = 0;
+  while (i < 3) {
+    let top = 40 + i * 44;
+    if (i == app.selected) {
+      ui.roundRect(w, 16, top, width - 32, 36, 8, accent);
+    }
+    label(w, 28, top + 10, rowLabel(i), text);
+    label(w, width - 120, top + 10, settingValue(app.settings, i), text);
+    let pill = 0xB0B0B5;
+    if (settingOn(app.settings, i)) {
+      pill = accent;
+    }
+    ui.roundRect(w, width - 64, top + 8, 40, 20, 10, pill);
+    i = i + 1;
+  }
+}

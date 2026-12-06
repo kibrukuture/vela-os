@@ -21,12 +21,14 @@ let defaults = defaultSettings();
 expect(defaults.theme == "light", "default theme");
 expect(defaults.wallpaper == 0, "default wallpaper");
 expect(defaults.workspaces == 1, "default workspaces");
+expect(defaults.volume == 60, "default volume");
 
 // Parsing valid values.
-let parsed = parseSettings("theme=dark\nworkspaces=3\nwallpaper=0x102030\n");
+let parsed = parseSettings("theme=dark\nworkspaces=3\nwallpaper=0x102030\nvolume=40\n");
 expect(parsed.theme == "dark", "parsed theme");
 expect(parsed.wallpaper == 0x102030, "parsed wallpaper");
 expect(parsed.workspaces == 3, "parsed workspaces");
+expect(parsed.volume == 40, "parsed volume");
 
 // Invalid values fall back.
 let fallback = parseSettings("theme=purple\nworkspaces=0\nnonsense\n");
