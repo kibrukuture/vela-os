@@ -1,0 +1,106 @@
+// Tabbed terminal front end on top of the PTY builtins.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Tab {
+  title: string;
+  pty: Pty;
+  scrollback: string;
+}
+
+interface TerminalApp {
+  tabs: Vec<Tab>;
+  active: number;
+}
+
+fn openTab(app: TerminalApp, title: string): TerminalApp {
+  let pty = ptyOpen();
+  ptySpawn(pty, "/bin/sh");
+  app.tabs.push(Tab { title: title, pty: pty, scrollback: "" });
+  return TerminalApp { tabs: app.tabs, active: app.tabs.length() - 1 };
+}
+
+fn newTerminalApp(title: string): TerminalApp {
+  let app = TerminalApp { tabs: vec(), active: 0 };
+  return openTab(app, title);
+}
+
+fn closeTab(app: TerminalApp, index: number): TerminalApp {
+  let valid = index >= 0 && index < app.tabs.length();
+  if (valid) {
+    let tab = app.tabs.get(index);
+    ptyClose(tab.pty);
+    app.tabs.removeAt(index);
+  }
+  let active = app.active;
+  if (active >= app.tabs.length()) {
+    active = app.tabs.length() - 1;
+  }
+  if (active < 0) {
+    active = 0;
+  }
+  return TerminalApp { tabs: app.tabs, active: active };
+}
+
+fn selectTab(app: TerminalApp, index: number): TerminalApp {
+  let active = app.active;
+  if (index >= 0 && index < app.tabs.length()) {
+    active = index;
+  }
+  return TerminalApp { tabs: app.tabs, active: active };
+}
+
+fn activeTitle(tabs: Vec<Tab>, active: number): string {
+  return tabs.get(active).title;
+}
+
+// Writes text to the active shell.
+fn sendInput(app: TerminalApp, text: string): TerminalApp {
+  let tab = app.tabs.get(app.active);
+  ptyWrite(tab.pty, text);
+  return app;
+}
+
+// Reads whatever the active shell produced into its scrollback.
+fn pumpOutput(app: TerminalApp): TerminalApp {
+  let index = app.active;
+  let tab = app.tabs.get(index);
+  let output = ptyRead(tab.pty);
+  app.tabs.set(index, Tab { title: tab.title, pty: tab.pty, scrollback: tab.scrollback + output });
+  return app;
+}
+
+// Last `maxLength` characters of the active scrollback, trimmed.
+fn scrollbackTail(tabs: Vec<Tab>, active: number, maxLength: number): string {
+  let tab = tabs.get(active);
+  let text = trim(tab.scrollback);
+  let start = 0;
+  if (stringLength(text) > maxLength) {
+    start = stringLength(text) - maxLength;
+  }
+  return substring(text, start, stringLength(text) - start);
+}
+
+fn drawTerminalApp(
+  w: Window,
+  width: number,
+  height: number,
+  app: TerminalApp,
+  background: number,
+  foreground: number,
+  accent: number,
+): void {
+  ui.rect(w, 0, 0, width, height, background);
+  ui.rect(w, 0, 0, width, 28, 0x2C2C2E);
+  let i = 0;
+  while (i < app.tabs.length()) {
+    let tab = app.tabs.get(i);
+    let color = 0x8E8E93;
+    if (i == app.active) {
+      color = accent;
+    }
+    ui.roundRect(w, 8 + i * 110, 6, 100, 20, 6, color);
+    label(w, 16 + i * 110, 8, tab.title, 0xFFFFFF);
+    i = i + 1;
+  }
+  label(w, 12, 40, scrollbackTail(app.tabs, app.active, 200), foreground);
+}

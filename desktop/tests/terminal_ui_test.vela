@@ -1,0 +1,50 @@
+import {
+  activeTitle,
+  closeTab,
+  newTerminalApp,
+  openTab,
+  pumpOutput,
+  scrollbackTail,
+  selectTab,
+  sendInput,
+} from "../lib/terminal_ui.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// A new terminal starts with one shell tab.
+let app = newTerminalApp("Shell");
+expect(app.tabs.length() == 1, "one tab");
+expect(app.active == 0, "first tab active");
+expect(activeTitle(app.tabs, app.active) == "Shell", "tab title");
+
+// Opening tabs appends and focuses them.
+app = openTab(app, "Logs");
+expect(app.tabs.length() == 2, "two tabs");
+expect(app.active == 1, "new tab active");
+
+// Selecting tabs.
+app = selectTab(app, 0);
+expect(app.active == 0, "selected first tab");
+expect(activeTitle(app.tabs, app.active) == "Shell", "first tab title");
+app = selectTab(app, 9);
+expect(app.active == 0, "out-of-range selection is ignored");
+
+// The shell echoes input into the scrollback through the pty.
+app = sendInput(app, "echo hi\n");
+app = pumpOutput(app);
+expect(find(app.tabs.get(0).scrollback, "hi") >= 0, "output captured");
+expect(stringLength(scrollbackTail(app.tabs, 0, 5)) <= 5, "tail is bounded");
+
+// Closing tabs clamps the active index.
+app = closeTab(app, 1);
+expect(app.tabs.length() == 1, "closed the second tab");
+app = closeTab(app, 0);
+expect(app.tabs.length() == 0, "all tabs closed");
+expect(app.active == 0, "active clamped");
+
+print("terminal ui tests passed");
