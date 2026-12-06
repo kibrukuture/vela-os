@@ -1,0 +1,86 @@
+// App crash tracking and restart policy.
+
+interface AppHealth {
+  appId: number;
+  windowId: number;
+  restarts: number;
+  alive: bool;
+}
+
+interface CrashManager {
+  apps: Vec<AppHealth>;
+  messages: Vec<string>;
+}
+
+fn newCrashManager(): CrashManager {
+  return CrashManager { apps: vec(), messages: vec() };
+}
+
+fn trackApp(manager: CrashManager, appId: number, windowId: number): CrashManager {
+  manager.apps.push(AppHealth { appId: appId, windowId: windowId, restarts: 0, alive: true });
+  return manager;
+}
+
+// Restarts the app while it has restarts left, otherwise marks it dead.
+// Other apps are untouched, so the desktop keeps running.
+fn handleCrash(manager: CrashManager, appId: number, maxRestarts: number): CrashManager {
+  let index = -1;
+  let i = 0;
+  while (i < manager.apps.length()) {
+    if (manager.apps.get(i).appId == appId) {
+      index = i;
+    }
+    i = i + 1;
+  }
+  let message = "";
+  if (index >= 0) {
+    let health = manager.apps.get(index);
+    let restarts = health.restarts;
+    let alive = health.alive;
+    if (restarts < maxRestarts) {
+      restarts = restarts + 1;
+      alive = true;
+      message = "restarted app " + toString(appId);
+    } else {
+      alive = false;
+      message = "app " + toString(appId) + " crashed";
+    }
+    manager.apps.set(
+      index,
+      AppHealth { appId: health.appId, windowId: health.windowId, restarts: restarts, alive: alive },
+    );
+    manager.messages.push(message);
+  }
+  return manager;
+}
+
+fn isAlive(apps: Vec<AppHealth>, appId: number): bool {
+  let alive = false;
+  let i = 0;
+  while (i < apps.length()) {
+    if (apps.get(i).appId == appId) {
+      alive = apps.get(i).alive;
+    }
+    i = i + 1;
+  }
+  return alive;
+}
+
+fn restartsFor(apps: Vec<AppHealth>, appId: number): number {
+  let restarts = 0;
+  let i = 0;
+  while (i < apps.length()) {
+    if (apps.get(i).appId == appId) {
+      restarts = apps.get(i).restarts;
+    }
+    i = i + 1;
+  }
+  return restarts;
+}
+
+fn lastMessage(messages: Vec<string>): string {
+  if (messages.length() == 0) {
+    return "";
+  }
+  return messages.get(messages.length() - 1);
+}

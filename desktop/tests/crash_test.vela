@@ -1,0 +1,43 @@
+import {
+  handleCrash,
+  isAlive,
+  lastMessage,
+  newCrashManager,
+  restartsFor,
+  trackApp,
+} from "../lib/crash.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let manager = newCrashManager();
+manager = trackApp(manager, 0, 10);
+manager = trackApp(manager, 1, 11);
+expect(isAlive(manager.apps, 0), "app 0 alive");
+expect(isAlive(manager.apps, 1), "app 1 alive");
+
+// The first crash restarts the app.
+manager = handleCrash(manager, 0, 2);
+expect(restartsFor(manager.apps, 0) == 1, "one restart");
+expect(isAlive(manager.apps, 0), "restarted");
+expect(find(lastMessage(manager.messages), "restarted") >= 0, "restart message");
+
+// The second crash restarts again; the third gives up.
+manager = handleCrash(manager, 0, 2);
+expect(restartsFor(manager.apps, 0) == 2, "two restarts");
+manager = handleCrash(manager, 0, 2);
+expect(!isAlive(manager.apps, 0), "gave up");
+expect(find(lastMessage(manager.messages), "crashed") >= 0, "crash message");
+
+// The desktop and other apps survive.
+expect(isAlive(manager.apps, 1), "other app unaffected");
+
+// Unknown apps are ignored.
+manager = handleCrash(manager, 9, 2);
+expect(!isAlive(manager.apps, 9), "unknown app is not alive");
+
+print("crash tests passed");
