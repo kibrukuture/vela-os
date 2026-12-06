@@ -6,6 +6,7 @@ import { applyWallpaper, loadSettings, settingsTheme } from "./settings.vela";
 import {
   appById,
   appFor,
+  appMenu,
   dockAction,
   drawAppContent,
   newAppRegistry,
@@ -45,7 +46,16 @@ fn runDesktop(frames: number): Window {
     let height = ui.height(w);
     ui.frame(w, theme.background);
     let mask = runningMask(registry.windows, 4);
-    drawDesktop(w, theme, width, height, 24, "Vela", "9:41", 4, mask, ui.mouseX());
+    let appName = "Vela";
+    let menu = "File";
+    if (wm.focus >= 0) {
+      let focusedApp = appFor(registry.windows, wm.focus);
+      if (focusedApp >= 0) {
+        appName = appById(registry.apps, focusedApp).title;
+        menu = appMenu(focusedApp);
+      }
+    }
+    drawDesktop(w, theme, width, height, 24, appName, menu, "9:41", 4, mask, ui.mouseX());
     drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
     // Draw every visible window's app content on top of the chrome.
     let index = 0;

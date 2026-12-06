@@ -30,10 +30,14 @@ fn drawMenuBar(
   textColor: number,
   width: number,
   appName: string,
+  appColor: number,
+  menu: string,
   clock: string,
 ): void {
   ui.rectA(w, 0, 0, width, 24, barColor, barAlpha);
-  label(w, 12, 4, appName, textColor);
+  ui.rect(w, 12, 8, 8, 8, appColor);
+  label(w, 24, 4, appName, textColor);
+  label(w, 140, 4, menu, textColor);
   label(w, width - 140, 4, clock, textColor);
   ui.rect(w, width - 24, 8, 8, 8, textColor);
   ui.rect(w, width - 44, 8, 8, 8, textColor);
@@ -95,12 +99,13 @@ fn drawDesktop(
   height: number,
   bands: number,
   appName: string,
+  menu: string,
   clock: string,
   slots: number,
-  running: number,
+  runningBits: number,
   mouseX: number,
 ): void {
   drawWallpaper(w, theme.wallpaperTop, theme.wallpaperBottom, width, height, bands);
-  drawMenuBar(w, theme.menuBar, theme.menuBarAlpha, theme.menuBarText, width, appName, clock);
-  drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, slots, running, mouseX);
+  drawMenuBar(w, theme.menuBar, theme.menuBarAlpha, theme.menuBarText, width, appName, theme.accent, menu, clock);
+  drawDock(w, theme.dock, theme.dockBorder, theme.runningDot, width, height, slots, runningBits, mouseX);
 }

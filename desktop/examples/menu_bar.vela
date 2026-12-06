@@ -1,0 +1,36 @@
+import {
+  appById,
+  appMenu,
+  appNameForWindow,
+  newAppRegistry,
+  registerWindow,
+} from "../lib/apps.vela";
+import { drawMenuBar } from "../lib/desktop.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let registry = newAppRegistry();
+registry = registerWindow(registry, 7, 2);
+expect(appNameForWindow(registry.windows, registry.apps, 7) == "Editor", "focused app name");
+expect(appMenu(0) == "Shell", "terminal menu");
+expect(appMenu(2) == "Edit", "editor menu");
+
+// Every app gets its own indicator color in the menu bar.
+let w = ui.window(720, 480, "Menu Bar");
+let i = 0;
+while (i < 6) {
+  let app = appById(registry.apps, i);
+  ui.frame(w, 0xA8C8FF);
+  drawMenuBar(w, 0xFFFFFF, 200, 0x1D1D1F, 720, app.title, app.iconColor, appMenu(i), "9:41");
+  expect(ui.pixel(w, 16, 12) == app.iconColor, "app indicator");
+  i = i + 1;
+}
+
+let saved = ui.save(w, "/out/menu_bar.png");
+expect(saved, "saved png");
+print("menu bar passed");

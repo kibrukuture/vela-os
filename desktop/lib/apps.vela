@@ -113,6 +113,23 @@ fn dockAction(windows: Vec<AppWindow>, slot: number): number {
   return windowForApp(windows, slot);
 }
 
+// Name of the menu shown in the top bar for an app.
+fn appMenu(appId: number): string {
+  if (appId == 0) { return "Shell"; }
+  if (appId == 1) { return "Calculate"; }
+  if (appId == 2) { return "Edit"; }
+  if (appId == 3) { return "Browse"; }
+  if (appId == 4) { return "Preferences"; }
+  if (appId == 5) { return "Time"; }
+  return "File";
+}
+
+// Title of the app owning a window ("" when unknown).
+fn appNameForWindow(windows: Vec<AppWindow>, apps: Vec<AppInfo>, windowId: number): string {
+  let appId = appFor(windows, windowId);
+  return appById(apps, appId).title;
+}
+
 // ---------------------------------------------------------------- app views
 
 fn drawTerminalView(w: Window, x: number, y: number, width: number, height: number): void {
