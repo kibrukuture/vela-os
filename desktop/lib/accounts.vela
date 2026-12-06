@@ -1,0 +1,113 @@
+// User accounts with salted password hashes, persisted as text.
+
+interface Account {
+  name: string;
+  salt: string;
+  passwordHash: string;
+  home: string;
+}
+
+interface Accounts {
+  users: Vec<Account>;
+  active: number;
+}
+
+fn newAccounts(): Accounts {
+  return Accounts { users: vec(), active: -1 };
+}
+
+fn createAccount(accounts: Accounts, name: string, password: string): Accounts {
+  let home = "/home/" + name;
+  let salt = randomBytes(8);
+  let hash = sha256(salt + password);
+  accounts.users.push(Account { name: name, salt: salt, passwordHash: hash, home: home });
+  return accounts;
+}
+
+// Index of the account with this name and password, or -1.
+fn authenticate(users: Vec<Account>, name: string, password: string): number {
+  let index = -1;
+  let i = 0;
+  while (i < users.length()) {
+    let account = users.get(i);
+    if (account.name == name) {
+      if (sha256(account.salt + password) == account.passwordHash) {
+        index = i;
+      }
+    }
+    i = i + 1;
+  }
+  return index;
+}
+
+fn login(accounts: Accounts, name: string, password: string): Accounts {
+  let index = authenticate(accounts.users, name, password);
+  let active = accounts.active;
+  if (index >= 0) {
+    active = index;
+  }
+  return Accounts { users: accounts.users, active: active };
+}
+
+fn logout(accounts: Accounts): Accounts {
+  return Accounts { users: accounts.users, active: -1 };
+}
+
+fn activeUser(users: Vec<Account>, active: number): string {
+  if (active < 0 || active >= users.length()) {
+    return "";
+  }
+  return users.get(active).name;
+}
+
+fn formatAccount(account: Account): string {
+  return account.name + "|" + account.salt + "|" + account.passwordHash + "|" + account.home;
+}
+
+fn parseAccount(line: string): Account {
+  let first = find(line, "|");
+  let name = substring(line, 0, first);
+  let rest = substring(line, first + 1, stringLength(line) - first - 1);
+  let second = find(rest, "|");
+  let salt = substring(rest, 0, second);
+  let rest2 = substring(rest, second + 1, stringLength(rest) - second - 1);
+  let third = find(rest2, "|");
+  let hash = substring(rest2, 0, third);
+  let home = substring(rest2, third + 1, stringLength(rest2) - third - 1);
+  return Account { name: name, salt: salt, passwordHash: hash, home: home };
+}
+
+fn saveAccounts(path: string, accounts: Accounts): bool {
+  let text = "active=" + toString(accounts.active) + "\n";
+  let i = 0;
+  while (i < accounts.users.length()) {
+    text = text + formatAccount(accounts.users.get(i)) + "\n";
+    i = i + 1;
+  }
+  return writeFile(path, text);
+}
+
+fn loadAccounts(path: string): Accounts {
+  let accounts = newAccounts();
+  if (exists(path)) {
+    let text = readFile(path);
+    let rest = substring(text, 0, stringLength(text));
+    while (rest != "") {
+      let lineEnd = find(rest, "\n");
+      let line = substring(rest, 0, stringLength(rest));
+      if (lineEnd >= 0) {
+        line = substring(rest, 0, lineEnd);
+        rest = substring(rest, lineEnd + 1, stringLength(rest) - lineEnd - 1);
+      } else {
+        rest = "";
+      }
+      let trimmed = trim(line);
+      if (trimmed.startsWith("active=")) {
+        accounts.active = parseNumber(substring(trimmed, 7, stringLength(trimmed) - 7));
+      } else if (find(trimmed, "|") >= 0) {
+        accounts.users.push(parseAccount(trimmed));
+      }
+    }
+  }
+  return accounts;
+}

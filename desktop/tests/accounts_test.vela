@@ -1,0 +1,60 @@
+import {
+  activeUser,
+  authenticate,
+  createAccount,
+  loadAccounts,
+  login,
+  logout,
+  newAccounts,
+  saveAccounts,
+} from "../lib/accounts.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let accounts = newAccounts();
+expect(accounts.users.length() == 0, "starts empty");
+expect(authenticate(accounts.users, "alice", "secret") == -1, "no users to authenticate");
+
+accounts = createAccount(accounts, "alice", "secret");
+accounts = createAccount(accounts, "bob", "hunter2");
+expect(accounts.users.length() == 2, "two users");
+
+// Passwords are hashed with a per-user salt.
+expect(accounts.users.get(0).passwordHash != "secret", "password is hashed");
+expect(accounts.users.get(0).salt != accounts.users.get(1).salt, "distinct salts");
+expect(accounts.users.get(0).home == "/home/alice", "home directory");
+
+// Authentication.
+expect(authenticate(accounts.users, "alice", "secret") == 0, "alice authenticates");
+expect(authenticate(accounts.users, "bob", "hunter2") == 1, "bob authenticates");
+expect(authenticate(accounts.users, "alice", "wrong") == -1, "wrong password");
+expect(authenticate(accounts.users, "carol", "secret") == -1, "unknown user");
+
+// Session state.
+accounts = login(accounts, "bob", "hunter2");
+expect(accounts.active == 1, "logged in");
+expect(activeUser(accounts.users, accounts.active) == "bob", "active user");
+
+let other = createAccount(newAccounts(), "bob", "hunter2");
+expect(login(other, "bob", "wrong").active == -1, "failed login keeps no session");
+
+// Persistence round trip.
+expect(saveAccounts("/tmp/vela-accounts-test.conf", accounts), "saved");
+let loaded = loadAccounts("/tmp/vela-accounts-test.conf");
+expect(loaded.users.length() == 2, "loaded users");
+expect(loaded.active == 1, "active user is persisted");
+expect(authenticate(loaded.users, "alice", "secret") == 0, "alice still authenticates");
+expect(authenticate(loaded.users, "bob", "wrong") == -1, "wrong password after reload");
+expect(loadAccounts("/tmp/vela-accounts-missing.conf").users.length() == 0, "missing file");
+
+// Logging out.
+let ended = logout(loaded);
+expect(ended.active == -1, "logged out");
+expect(activeUser(ended.users, ended.active) == "", "no active user");
+
+print("accounts tests passed");
