@@ -1,4 +1,4 @@
-import { applyPalette, drawGallery, drawPreview, paletteCount, themeAt, themeNames } from "../lib/themes.vela";
+import { applyPalette, drawGallery, drawPreview, indexOfTheme, paletteCount, themeAt, themeNames } from "../lib/themes.vela";
 import { defaultSettings } from "../lib/settings.vela";
 
 fn expect(condition: bool, message: string): void {
@@ -36,6 +36,8 @@ drawGallery(w, 720, 2);
 expect(ui.pixel(w, 406, 18) == 0x007AFF, "selection ring");
 
 // Applying a palette updates the settings.
+expect(indexOfTheme("Dark") == 1, "theme index by name");
+expect(indexOfTheme("unknown") == 0, "unknown theme falls back");
 let settings = applyPalette(defaultSettings(), themeAt(1));
 expect(settings.theme == "Dark", "theme name stored");
 expect(settings.wallpaper == themeAt(1).theme.wallpaperTop, "wallpaper stored");

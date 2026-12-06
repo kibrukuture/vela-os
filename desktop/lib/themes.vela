@@ -3,7 +3,7 @@ import { darkTheme, lightTheme, Theme } from "./theme.vela";
 import { label } from "../../ui/lib/vela-ui.vela";
 import { Settings } from "./settings.vela";
 
-interface Palette {
+interface ThemePalette {
   name: string;
   theme: Theme;
   terminalBackground: number;
@@ -35,10 +35,10 @@ fn withColors(base: Theme, wallpaperTop: number, wallpaperBottom: number, accent
   };
 }
 
-fn themeAt(index: number): Palette {
+fn themeAt(index: number): ThemePalette {
   let i = index % paletteCount();
   if (i == 0) {
-    return Palette {
+    return ThemePalette {
       name: "Light",
       theme: lightTheme(),
       terminalBackground: 0x1E1E1E,
@@ -48,7 +48,7 @@ fn themeAt(index: number): Palette {
     };
   }
   if (i == 1) {
-    return Palette {
+    return ThemePalette {
       name: "Dark",
       theme: darkTheme(),
       terminalBackground: 0x101010,
@@ -58,7 +58,7 @@ fn themeAt(index: number): Palette {
     };
   }
   if (i == 2) {
-    return Palette {
+    return ThemePalette {
       name: "Solar",
       theme: withColors(lightTheme(), 0xFFD9A0, 0xFFF3E0, 0xFF9F0A),
       terminalBackground: 0x2B2118,
@@ -67,7 +67,7 @@ fn themeAt(index: number): Palette {
       shellPrompt: 0xFF9F0A,
     };
   }
-  return Palette {
+  return ThemePalette {
     name: "Forest",
     theme: withColors(darkTheme(), 0x0F2A1D, 0x1E4D33, 0x30D158),
     terminalBackground: 0x0B1F14,
@@ -75,6 +75,17 @@ fn themeAt(index: number): Palette {
     terminalAccent: 0x30D158,
     shellPrompt: 0x64D2A0,
   };
+}
+
+fn indexOfTheme(name: string): number {
+  let i = 0;
+  while (i < paletteCount()) {
+    if (themeAt(i).name == name) {
+      return i;
+    }
+    i = i + 1;
+  }
+  return 0;
 }
 
 fn themeNames(): Vec<string> {
@@ -88,7 +99,7 @@ fn themeNames(): Vec<string> {
 }
 
 // Stores the palette's name and wallpaper in the settings.
-fn applyPalette(settings: Settings, palette: Palette): Settings {
+fn applyPalette(settings: Settings, palette: ThemePalette): Settings {
   let name = palette.name;
   let wallpaper = palette.theme.wallpaperTop;
   return Settings {
@@ -99,7 +110,7 @@ fn applyPalette(settings: Settings, palette: Palette): Settings {
   };
 }
 
-fn drawPreview(w: Window, width: number, height: number, palette: Palette): void {
+fn drawPreview(w: Window, width: number, height: number, palette: ThemePalette): void {
   let theme = palette.theme;
   ui.rect(w, 0, 0, width, height / 2, theme.wallpaperTop);
   ui.rect(w, 0, height / 2, width, height - height / 2, theme.wallpaperBottom);

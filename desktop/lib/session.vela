@@ -3,7 +3,7 @@ import { drawDesktop } from "./desktop.vela";
 import { drawWindows, focusWindow, newWindowManager, openWindow } from "./wm.vela";
 import { pressWindow, releaseWindow, switchWorkspace, updateDrag } from "./interaction.vela";
 import { applyWallpaper, loadSettings, saveSettings, Settings } from "./settings.vela";
-import { darkTheme, lightTheme } from "./theme.vela";
+import { indexOfTheme, paletteCount, themeAt } from "./themes.vela";
 import {
   appById,
   appFor,
@@ -55,6 +55,9 @@ fn runDesktop(frames: number): Window {
   let workspaces = settings.workspaces;
   let volume = settings.volume;
   let themeName = settings.theme;
+  let themeIndex = indexOfTheme(themeName);
+  // indexOfTheme consumed themeName; restore it from the gallery.
+  themeName = themeAt(themeIndex).name;
   if (exists("/usr/bin/amixer")) {
     let set = spawn("amixer sset Master " + toString(volume) + "% unmute");
     let status = wait(set);
@@ -169,8 +172,13 @@ fn runDesktop(frames: number): Window {
         lock = attemptUnlock(lock, accepted);
       }
       if (key == 1073741885) {
-        center = toggleTheme(center);
-        themeName = center.theme;
+        themeIndex = themeIndex + 1;
+        if (themeIndex >= paletteCount()) {
+          themeIndex = 0;
+        }
+        let gallery = themeAt(themeIndex);
+        themeName = gallery.name;
+        wallpaper = gallery.theme.wallpaperTop;
         // A copy, so themeName stays usable for rendering this frame.
         let persisted = substring(themeName, 0, stringLength(themeName));
         saveSettings(
@@ -203,10 +211,11 @@ fn runDesktop(frames: number): Window {
 
     let width = ui.width(w);
     let height = ui.height(w);
-    let theme = applyWallpaper(lightTheme(), wallpaper);
-    if (themeName == "dark") {
-      theme = applyWallpaper(darkTheme(), wallpaper);
-    }
+    let gallery = themeAt(themeIndex);
+    let theme = gallery.theme;
+    let terminalBackground = gallery.terminalBackground;
+    let terminalText = gallery.terminalText;
+    let terminalAccent = gallery.terminalAccent;
     ui.frame(w, theme.background);
     let mask = runningMask(registry.windows, 14);
     let appName = "Vela";
@@ -236,9 +245,9 @@ fn runDesktop(frames: number): Window {
             window.height - 30,
             terminal.tabs,
             terminal.active,
-            0x1E1E1E,
-            0xF5F5F7,
-            0x007AFF,
+            terminalBackground,
+            terminalText,
+            terminalAccent,
           );
         } else if (appId >= 0) {
           drawAppContent(w, appId, window.x + 1, window.y + 29, window.width - 2, window.height - 30);
