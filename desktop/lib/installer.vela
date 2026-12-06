@@ -1,0 +1,115 @@
+// Installer model and views: choose a disk, confirm once, show progress.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Installer {
+  /** 0 disk, 1 confirm, 2 installing, 3 done. */
+  stage: number;
+  disk: string;
+  progress: number;
+  message: string;
+}
+
+fn newInstaller(): Installer {
+  return Installer { stage: 0, disk: "/dev/vda", progress: 0, message: "" };
+}
+
+fn stageName(stage: number): string {
+  if (stage == 1) { return "confirm"; }
+  if (stage == 2) { return "installing"; }
+  if (stage == 3) { return "done"; }
+  return "disk";
+}
+
+fn chooseDisk(installer: Installer, disk: string): Installer {
+  return Installer {
+    stage: installer.stage,
+    disk: disk,
+    progress: installer.progress,
+    message: installer.message,
+  };
+}
+
+// Moves to the single confirmation question.
+fn review(installer: Installer): Installer {
+  return Installer {
+    stage: 1,
+    disk: installer.disk,
+    progress: 0,
+    message: "Everything on the disk will be erased.",
+  };
+}
+
+fn beginInstall(installer: Installer): Installer {
+  return Installer { stage: 2, disk: installer.disk, progress: 0, message: "Writing Vela OS" };
+}
+
+fn advance(installer: Installer, percent: number): Installer {
+  let progress = installer.progress + percent;
+  if (progress > 100) {
+    progress = 100;
+  }
+  let stage = installer.stage;
+  if (progress >= 100) {
+    stage = 3;
+  }
+  return Installer {
+    stage: stage,
+    disk: installer.disk,
+    progress: progress,
+    message: installer.message,
+  };
+}
+
+fn cancel(installer: Installer): Installer {
+  let disk = installer.disk;
+  return Installer { stage: 0, disk: disk, progress: 0, message: "" };
+}
+
+// Marks the disk for installation; init writes the boot files on the next boot.
+fn installCommand(disk: string): string {
+  return "printf VELA-INSTALL | dd of=" + disk + " bs=1 seek=0 conv=notrunc && sync";
+}
+
+fn drawInstaller(
+  w: Window,
+  width: number,
+  height: number,
+  installer: Installer,
+  background: number,
+  surface: number,
+  text: number,
+  accent: number,
+): void {
+  ui.rect(w, 0, 0, width, height, background);
+  let panelWidth = 420;
+  let panelHeight = 240;
+  let left = width / 2 - panelWidth / 2;
+  let top = height / 2 - panelHeight / 2;
+  ui.roundRect(w, left, top, panelWidth, panelHeight, 16, surface);
+
+  let title = "Install Vela OS";
+  if (installer.stage == 1) { title = "Install to this disk?"; }
+  if (installer.stage == 2) { title = "Installing"; }
+  if (installer.stage == 3) { title = "Installed"; }
+  label(w, left + 24, top + 24, title, text);
+
+  if (installer.stage == 0) {
+    label(w, left + 24, top + 64, "Target disk", text);
+    ui.roundRect(w, left + 24, top + 92, panelWidth - 48, 36, 8, 0xE8E8ED);
+    label(w, left + 36, top + 102, installer.disk, text);
+  }
+  if (installer.stage == 1) {
+    label(w, left + 24, top + 64, "Everything on " + installer.disk + " will be erased.", text);
+    ui.roundRect(w, left + panelWidth - 220, top + panelHeight - 60, 90, 32, 8, 0x8E8E93);
+    ui.roundRect(w, left + panelWidth - 120, top + panelHeight - 60, 96, 32, 8, accent);
+  }
+  if (installer.stage == 2) {
+    let trackWidth = panelWidth - 48;
+    ui.roundRect(w, left + 24, top + 84, trackWidth, 14, 7, 0xE8E8ED);
+    ui.roundRect(w, left + 24, top + 84, trackWidth * installer.progress / 100, 14, 7, accent);
+    label(w, left + 24, top + 108, installer.message, text);
+  }
+  if (installer.stage == 3) {
+    label(w, left + 24, top + 64, "Restart to boot from the disk.", text);
+  }
+}

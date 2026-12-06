@@ -1,0 +1,53 @@
+import {
+  advance,
+  beginInstall,
+  cancel,
+  chooseDisk,
+  installCommand,
+  newInstaller,
+  review,
+  stageName,
+} from "../lib/installer.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let installer = newInstaller();
+expect(installer.stage == 0, "starts on the disk choice");
+expect(stageName(installer.stage) == "disk", "disk stage");
+expect(installer.disk == "/dev/vda", "default disk");
+
+installer = chooseDisk(installer, "/dev/vdb");
+expect(installer.disk == "/dev/vdb", "chosen disk");
+
+// One confirmation question.
+installer = review(installer);
+expect(installer.stage == 1, "confirmation stage");
+expect(stageName(installer.stage) == "confirm", "confirm name");
+
+// Cancel goes back to the disk choice.
+let cancelled = cancel(installer);
+expect(cancelled.stage == 0, "cancel returns to the disk choice");
+
+installer = beginInstall(cancelled);
+expect(installer.stage == 2, "installing");
+expect(installer.progress == 0, "progress starts at zero");
+
+installer = advance(installer, 40);
+expect(installer.progress == 40, "progress advances");
+expect(installer.stage == 2, "still installing");
+
+installer = advance(installer, 80);
+expect(installer.progress == 100, "progress clamps at 100");
+expect(installer.stage == 3, "done when complete");
+expect(stageName(installer.stage) == "done", "done stage");
+
+// The command targets the disk and marks it for init.
+expect(find(installCommand("/dev/vdb"), "/dev/vdb") >= 0, "command targets the disk");
+expect(find(installCommand("/dev/vdb"), "VELA-INSTALL") >= 0, "command marks the disk");
+
+print("installer tests passed");

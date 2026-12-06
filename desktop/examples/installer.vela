@@ -1,0 +1,28 @@
+import { advance, beginInstall, drawInstaller, newInstaller, review } from "../lib/installer.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 720;
+let height = 480;
+let w = ui.window(width, height, "Installer");
+
+// Confirmation: one question, cancel and install buttons.
+drawInstaller(w, width, height, review(newInstaller()), 0x101820, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+expect(ui.pixel(w, 460, 310) == 0x007AFF, "install button");
+expect(ui.pixel(w, 360, 310) == 0x8E8E93, "cancel button");
+
+// Progress: half of the bar is filled.
+ui.frame(w, 0x101820);
+drawInstaller(w, width, height, advance(beginInstall(newInstaller()), 50), 0x101820, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+expect(ui.pixel(w, 500, 150) == 0xFFFFFF, "panel");
+expect(ui.pixel(w, 180, 210) == 0x007AFF, "progress fill");
+expect(ui.pixel(w, 400, 210) == 0xE8E8ED, "progress track");
+
+let saved = ui.save(w, "/out/installer.png");
+expect(saved, "saved png");
+print("installer render passed");
