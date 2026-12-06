@@ -52,7 +52,7 @@ fn box(w: Window, x: number, y: number, width: number, height: number, color: nu
 }
 
 fn label(w: Window, x: number, y: number, text: string, color: number): void {
-  ui.text(w, x, y, text, color);
+  ui.drawText(w, x, y, text, color);
 }
 
 fn image(w: Window, x: number, y: number, width: number, height: number, color: number): void {
@@ -70,7 +70,7 @@ fn button(
   foreground: number,
 ): void {
   ui.roundRect(w, x, y, width, height, 8, background);
-  ui.text(w, x + 8, y + 8, text, foreground);
+  ui.drawText(w, x + 8, y + 8, text, foreground);
 }
 
 fn slider(

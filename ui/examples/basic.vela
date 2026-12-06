@@ -10,7 +10,7 @@ let w = ui.window(320, 200, "Vela UI");
 ui.frame(w, 0x101820);
 ui.rect(w, 10, 10, 100, 50, 0xFF0000);
 ui.rect(w, 130, 10, 50, 50, 0x00FF00);
-ui.text(w, 10, 80, "Vela UI", 0xFFFFFF);
+ui.drawText(w, 10, 80, "Vela UI", 0xFFFFFF);
 
 let red = ui.pixel(w, 50, 30);
 let green = ui.pixel(w, 150, 30);
