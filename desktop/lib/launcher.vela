@@ -1,16 +1,65 @@
 // App launcher grid.
 import { drawIcon } from "./icons.vela";
 
-fn drawLauncher(w: Window, width: number, height: number, selected: number, accent: number): void {
+interface Launcher {
+  open: bool;
+  selected: number;
+  slots: number;
+}
+
+fn closedLauncher(slots: number): Launcher {
+  return Launcher { open: false, selected: 0, slots: slots };
+}
+
+fn toggleLauncher(launcher: Launcher): Launcher {
+  return Launcher {
+    open: !launcher.open,
+    selected: launcher.selected,
+    slots: launcher.slots,
+  };
+}
+
+fn closeLauncher(launcher: Launcher): Launcher {
+  return Launcher { open: false, selected: 0, slots: launcher.slots };
+}
+
+fn launcherSelectNext(launcher: Launcher): Launcher {
+  let selected = launcher.selected + 1;
+  if (selected >= launcher.slots) {
+    selected = 0;
+  }
+  return Launcher { open: launcher.open, selected: selected, slots: launcher.slots };
+}
+
+fn launcherSelectPrevious(launcher: Launcher): Launcher {
+  let selected = launcher.selected - 1;
+  if (selected < 0) {
+    selected = launcher.slots - 1;
+  }
+  return Launcher { open: launcher.open, selected: selected, slots: launcher.slots };
+}
+
+fn drawLauncher(
+  w: Window,
+  width: number,
+  height: number,
+  open: bool,
+  selected: number,
+  slots: number,
+  accent: number,
+): void {
+  if (!open) {
+    return;
+  }
   ui.rectA(w, 0, 0, width, height, 0x000000, 140);
   let columns = 4;
   let iconSize = 56;
   let cell = 96;
-  let rows = 2;
+  let rows = floor((slots + columns - 1) / columns);
   let left = (width - columns * cell) / 2;
   let top = (height - rows * cell) / 2;
   let i = 0;
-  while (i < 7) {
+  while (i < slots) {
     let column = i % columns;
     let row = (i - column) / columns;
     let x = left + column * cell + (cell - iconSize) / 2;

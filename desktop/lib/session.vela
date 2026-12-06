@@ -15,6 +15,7 @@ import {
   runningMask,
 } from "./apps.vela";
 import { dockHit } from "./dock.vela";
+import { closeLauncher, closedLauncher, drawLauncher, launcherSelectNext, toggleLauncher } from "./launcher.vela";
 import { defaultStatus } from "./status.vela";
 import { closeMenu, closedMenu, drawDockMenu, menuX, menuY, openMenu } from "./dock_menu.vela";
 import { drawTerminalContent, newTerminalApp, pumpOutput, sendInput } from "./terminal_ui.vela";
@@ -83,6 +84,7 @@ fn runDesktop(frames: number): Window {
     accounts = createAccount(accounts, "vela", "vela");
   }
   let notifications = newNotificationCenter();
+  let launcher = closedLauncher(14);
   let count = 0;
   let running = true;
 
@@ -137,6 +139,25 @@ fn runDesktop(frames: number): Window {
       }
       if (key == 27) {
         palette = closePalette(palette);
+      }
+      if (key == 1073741886) {
+        launcher = toggleLauncher(launcher);
+      }
+      if (key == 9 && launcher.open) {
+        launcher = launcherSelectNext(launcher);
+      }
+      if (key == 13 && launcher.open && !lock.locked) {
+        let slot = launcher.selected;
+        let action = dockAction(registry.windows, slot);
+        if (action >= 0) {
+          wm = focusWindow(wm, action);
+        } else {
+          let app = appById(registry.apps, slot);
+          wm = openWindow(wm, app.title, 140, 140, 320, 220);
+          registry = registerWindow(registry, wm.focus, slot);
+          notifications = notify(notifications, "Vela", app.title, 4000);
+        }
+        launcher = closeLauncher(launcher);
       }
       if (key == 13 && lock.locked) {
         let name = "";
@@ -255,6 +276,9 @@ fn runDesktop(frames: number): Window {
     }
     if (palette.open) {
       drawPalette(w, width, palette, 0xFFFFFF, 0x1D1D1F, 0x007AFF, 0x8E8E93);
+    }
+    if (launcher.open) {
+      drawLauncher(w, width, height, true, launcher.selected, 14, 0x007AFF);
     }
     drawToasts(w, width, notifications, 3, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
     if (lock.locked) {

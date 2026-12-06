@@ -28,7 +28,7 @@ expect(ui.pixel(w, 60, 69) == 0xFFFFFF, "terminal prompt");
 expect(ui.pixel(w, 136, 56) == 0xFFFFFF, "calculator key");
 
 // Launcher: the selected app gets an accent ring around its icon.
-drawLauncher(w, 720, 480, 2, 0x007AFF);
+drawLauncher(w, 720, 480, true, 2, 7, 0x007AFF);
 expect(ui.pixel(w, 408, 148) == 0x007AFF, "selection ring");
 expect(ui.pixel(w, 408, 204) == appColor(2), "launcher icon");
 

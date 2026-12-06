@@ -1,0 +1,46 @@
+import {
+  closeLauncher,
+  closedLauncher,
+  drawLauncher,
+  launcherSelectNext,
+  launcherSelectPrevious,
+  toggleLauncher,
+} from "../lib/launcher.vela";
+import { appColor } from "../lib/icons.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// State.
+let launcher = closedLauncher(14);
+expect(!launcher.open, "starts closed");
+launcher = toggleLauncher(launcher);
+expect(launcher.open, "toggles open");
+launcher = toggleLauncher(launcher);
+expect(!launcher.open, "toggles closed");
+launcher = toggleLauncher(launcher);
+
+launcher = launcherSelectPrevious(launcher);
+expect(launcher.selected == 13, "previous wraps to the end");
+launcher = launcherSelectNext(launcher);
+expect(launcher.selected == 0, "next wraps to the start");
+launcher = closeLauncher(launcher);
+expect(!launcher.open && launcher.selected == 0, "closes and resets");
+
+// Rendering: selected icon 5 gets the ring, its tile keeps its color.
+let w = ui.window(720, 480, "Launcher");
+ui.frame(w, 0x101820);
+drawLauncher(w, 720, 480, false, 5, 14, 0x007AFF);
+expect(ui.pixel(w, 312, 148) == 0x101820, "closed launcher draws nothing");
+
+drawLauncher(w, 720, 480, true, 5, 14, 0x007AFF);
+expect(ui.pixel(w, 312, 148) == 0x007AFF, "selection ring");
+expect(ui.pixel(w, 312, 204) == appColor(5), "icon tile");
+
+let saved = ui.save(w, "/out/launcher.png");
+expect(saved, "saved png");
+print("launcher passed");

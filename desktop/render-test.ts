@@ -33,6 +33,7 @@ runExamples(
     { file: join(root, "examples", "control_center.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "themes.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "installer.vela"), width: 720, height: 480 },
+    { file: join(root, "examples", "launcher.vela"), width: 720, height: 480 },
   ],
   out,
 );

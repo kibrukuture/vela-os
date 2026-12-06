@@ -98,6 +98,7 @@ app registry) into the ISO rootfs or the `/data` disk before boot.
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Manual](docs/manual/README.md)
 - [How elementary OS is built](docs/elementary-os-design.md)
 - [ISO build and boot instructions](iso/README.md)
 - [Shell and apps](shell/README.md)
