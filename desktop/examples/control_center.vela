@@ -1,0 +1,70 @@
+import {
+  closedCenter,
+  drawControlCenter,
+  nextWorkspace,
+  openCenter,
+  setWorkspace,
+  tileAt,
+  tileX,
+  tileY,
+  toggleCenter,
+  toggleTheme,
+  volumeDown,
+  volumeUp,
+} from "../lib/control_center.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let center = closedCenter(2);
+expect(!center.open, "starts closed");
+center = openCenter(center);
+expect(center.open, "opened");
+center = toggleCenter(center);
+expect(!center.open, "toggled closed");
+
+// Theme, volume and workspace state.
+let themed = toggleTheme(closedCenter(2));
+expect(themed.theme == "dark", "theme toggled");
+expect(toggleTheme(themed).theme == "light", "theme toggles back");
+
+let loud = closedCenter(2);
+loud = volumeUp(volumeUp(volumeUp(volumeUp(volumeUp(volumeUp(loud))))));
+expect(loud.volume == 100, "volume capped");
+expect(volumeDown(loud).volume == 90, "volume down");
+
+let spaces = closedCenter(2);
+spaces = setWorkspace(spaces, 9);
+expect(spaces.workspace == 1, "workspace clamped");
+spaces = nextWorkspace(spaces);
+expect(spaces.workspace == 0, "workspace wraps");
+
+// Geometry and hit-testing.
+let width = 720;
+expect(tileAt(width, tileX(0, width) + 5, tileY(0) + 5) == 0, "theme tile");
+expect(tileAt(width, tileX(1, width) + 5, tileY(1) + 5) == 1, "volume tile");
+expect(tileAt(width, tileX(2, width) + 5, tileY(2) + 5) == 2, "workspace tile");
+expect(tileAt(width, 10, 10) == -1, "outside the panel");
+
+// Render: dark theme dot, half volume, second workspace selected.
+let w = ui.window(width, 480, "Control Center");
+ui.frame(w, 0x101820);
+drawControlCenter(w, width, true, "dark", 50, 1, 2, 0xFFFFFF, 0x1D1D1F, 0x007AFF, 0x8E8E93);
+
+expect(ui.pixel(w, tileX(0, width) + 24, tileY(0) + 24) == 0x007AFF, "theme dot on");
+expect(ui.pixel(w, tileX(1, width) + 22, tileY(1) + 25) == 0x007AFF, "volume fill");
+expect(ui.pixel(w, tileX(1, width) + 72, tileY(1) + 25) == 0xD1D1D6, "volume track");
+expect(ui.pixel(w, tileX(2, width) + 32, tileY(2) + 24) == 0x007AFF, "selected workspace dot");
+expect(ui.pixel(w, tileX(2, width) + 16, tileY(2) + 24) == 0x8E8E93, "other workspace dot");
+
+ui.frame(w, 0x101820);
+drawControlCenter(w, width, true, "light", 50, 0, 2, 0xFFFFFF, 0x1D1D1F, 0x007AFF, 0x8E8E93);
+expect(ui.pixel(w, tileX(0, width) + 24, tileY(0) + 24) == 0x8E8E93, "theme dot off");
+
+let saved = ui.save(w, "/out/control_center.png");
+expect(saved, "saved png");
+print("control center passed");

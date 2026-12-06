@@ -1,0 +1,213 @@
+// Control center: theme, volume and workspace toggles.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface ControlCenter {
+  open: bool;
+  theme: string;
+  volume: number;
+  workspace: number;
+  workspaces: number;
+}
+
+fn closedCenter(workspaces: number): ControlCenter {
+  return ControlCenter {
+    open: false,
+    theme: "light",
+    volume: 50,
+    workspace: 0,
+    workspaces: workspaces,
+  };
+}
+
+fn openCenter(center: ControlCenter): ControlCenter {
+  return ControlCenter {
+    open: true,
+    theme: center.theme,
+    volume: center.volume,
+    workspace: center.workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+fn toggleCenter(center: ControlCenter): ControlCenter {
+  return ControlCenter {
+    open: !center.open,
+    theme: center.theme,
+    volume: center.volume,
+    workspace: center.workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+fn toggleTheme(center: ControlCenter): ControlCenter {
+  let theme = "dark";
+  if (center.theme == "dark") {
+    theme = "light";
+  }
+  return ControlCenter {
+    open: center.open,
+    theme: theme,
+    volume: center.volume,
+    workspace: center.workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+fn volumeUp(center: ControlCenter): ControlCenter {
+  let volume = center.volume + 10;
+  if (volume > 100) {
+    volume = 100;
+  }
+  return ControlCenter {
+    open: center.open,
+    theme: center.theme,
+    volume: volume,
+    workspace: center.workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+fn volumeDown(center: ControlCenter): ControlCenter {
+  let volume = center.volume - 10;
+  if (volume < 0) {
+    volume = 0;
+  }
+  return ControlCenter {
+    open: center.open,
+    theme: center.theme,
+    volume: volume,
+    workspace: center.workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+fn setWorkspace(center: ControlCenter, index: number): ControlCenter {
+  let workspace = index;
+  if (workspace < 0) {
+    workspace = 0;
+  }
+  if (workspace >= center.workspaces) {
+    workspace = center.workspaces - 1;
+  }
+  return ControlCenter {
+    open: center.open,
+    theme: center.theme,
+    volume: center.volume,
+    workspace: workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+fn nextWorkspace(center: ControlCenter): ControlCenter {
+  let workspace = center.workspace + 1;
+  if (workspace >= center.workspaces) {
+    workspace = 0;
+  }
+  return ControlCenter {
+    open: center.open,
+    theme: center.theme,
+    volume: center.volume,
+    workspace: workspace,
+    workspaces: center.workspaces,
+  };
+}
+
+// ---------------------------------------------------------------- geometry
+
+fn panelWidth(): number {
+  return 260;
+}
+
+fn panelHeight(): number {
+  return 260;
+}
+
+fn panelX(width: number): number {
+  return width - 12 - panelWidth();
+}
+
+fn panelY(): number {
+  return 32;
+}
+
+fn tileSize(): number {
+  return 112;
+}
+
+fn tileGap(): number {
+  return 12;
+}
+
+fn tileX(index: number, width: number): number {
+  return panelX(width) + 12 + (index % 2) * (tileSize() + tileGap());
+}
+
+fn tileY(index: number): number {
+  let column = index % 2;
+  let row = (index - column) / 2;
+  return panelY() + 12 + row * (tileSize() + tileGap());
+}
+
+// Tile under the point: 0 theme, 1 volume, 2 workspaces, -1 none.
+fn tileAt(width: number, x: number, y: number): number {
+  let i = 0;
+  while (i < 3) {
+    let left = tileX(i, width);
+    let top = tileY(i);
+    if (x >= left && x < left + tileSize() && y >= top && y < top + tileSize()) {
+      return i;
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn drawControlCenter(
+  w: Window,
+  width: number,
+  open: bool,
+  theme: string,
+  volume: number,
+  workspace: number,
+  workspaces: number,
+  surface: number,
+  text: number,
+  accent: number,
+  muted: number,
+): void {
+  if (!open) {
+    return;
+  }
+  ui.roundRect(w, panelX(width), panelY(), panelWidth(), panelHeight(), 16, surface);
+
+  // Theme toggle.
+  let themeColor = muted;
+  if (theme == "dark") {
+    themeColor = accent;
+  }
+  ui.roundRect(w, tileX(0, width), tileY(0), tileSize(), tileSize(), 12, 0xE8E8ED);
+  ui.circle(w, tileX(0, width) + 24, tileY(0) + 24, 10, themeColor);
+  label(w, tileX(0, width) + 12, tileY(0) + 44, "Theme", text);
+
+  // Volume slider.
+  ui.roundRect(w, tileX(1, width), tileY(1), tileSize(), tileSize(), 12, 0xE8E8ED);
+  let trackLeft = tileX(1, width) + 12;
+  let trackTop = tileY(1) + 20;
+  let trackWidth = tileSize() - 24;
+  ui.roundRect(w, trackLeft, trackTop, trackWidth, 10, 5, 0xD1D1D6);
+  ui.roundRect(w, trackLeft, trackTop, trackWidth * volume / 100, 10, 5, accent);
+  label(w, tileX(1, width) + 12, tileY(1) + 44, "Volume", text);
+
+  // Workspace dots.
+  ui.roundRect(w, tileX(2, width), tileY(2), tileSize(), tileSize(), 12, 0xE8E8ED);
+  let i = 0;
+  while (i < workspaces) {
+    let dot = muted;
+    if (i == workspace) {
+      dot = accent;
+    }
+    ui.circle(w, tileX(2, width) + 16 + i * 16, tileY(2) + 24, 5, dot);
+    i = i + 1;
+  }
+  label(w, tileX(2, width) + 12, tileY(2) + 44, "Workspaces", text);
+}
