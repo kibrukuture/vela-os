@@ -13,10 +13,27 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
+
+# Standalone EFI bootloader for installing to a disk.
+mkdir -p "$ROOTFS/usr/local/lib/vela"
+cat > /tmp/embedded.cfg <<'EOF'
+set timeout=0
+set default=0
+search --file --set=root /boot/vmlinuz
+menuentry "Vela OS" {
+  linux /boot/vmlinuz console=ttyAMA0
+  initrd /boot/initramfs.img
+}
+EOF
+grub-mkstandalone \
+  -O arm64-efi \
+  -o "$ROOTFS/usr/local/lib/vela/BOOTAA64.EFI" \
+  --modules="part_gpt part_msdos fat normal linux search search_fs_file" \
+  "boot/grub/grub.cfg=/tmp/embedded.cfg"
 
 # Kernel modules so the ISO boots on virtual and real hardware.
 mkdir -p "$ROOTFS/lib/modules"
@@ -99,16 +116,43 @@ ip addr show eth0 2>/dev/null || true
 ifconfig eth0 2>/dev/null || true
 echo "vela-init: network ready"
 
-# Persistent home and settings on an optional data disk (/dev/vda).
+# Persistent home and settings on an optional disk (/dev/vda), or installation.
 mounted=0
 if [ -b /dev/vda ]; then
-  mkdir -p /data
-  if ! mount -t ext4 /dev/vda /data 2>/dev/null; then
-    mkfs.ext4 -F /dev/vda >/dev/null 2>&1 || true
-    mount -t ext4 /dev/vda /data 2>/dev/null || true
-  fi
-  if mount | grep -q "on /data "; then
-    mounted=1
+  marker=$(dd if=/dev/vda bs=1 count=12 2>/dev/null)
+  if [ "$marker" = "VELA-INSTALL" ]; then
+    echo "vela-init: installing to disk"
+    mkfs.vfat -F 32 /dev/vda >/dev/null 2>&1 || true
+    mkdir -p /mnt
+    mount -t vfat /dev/vda /mnt 2>/dev/null || true
+    if mount | grep -q "on /mnt "; then
+      mkdir -p /mnt/EFI/BOOT /mnt/boot
+      cp /usr/local/lib/vela/BOOTAA64.EFI /mnt/EFI/BOOT/BOOTAA64.EFI
+      mkdir -p /cdrom
+      mount -t iso9660 /dev/vdb /cdrom 2>/dev/null || true
+      if [ -f /cdrom/boot/vmlinuz ]; then
+        cp /cdrom/boot/vmlinuz /mnt/boot/vmlinuz
+        cp /cdrom/boot/initramfs.img /mnt/boot/initramfs.img
+      fi
+      umount /cdrom 2>/dev/null || true
+      umount /mnt
+      sync
+      echo "vela-init: install complete"
+      poweroff -f
+    fi
+  else
+    mkdir -p /data
+    if ! mount -t ext4 /dev/vda /data 2>/dev/null; then
+      # Only format a completely empty disk, never an installed system.
+      nonzero=$(dd if=/dev/vda bs=512 count=1 2>/dev/null | tr -d '\000' | wc -c)
+      if [ "$nonzero" = "0" ]; then
+        mkfs.ext4 -F /dev/vda >/dev/null 2>&1 || true
+        mount -t ext4 /dev/vda /data 2>/dev/null || true
+      fi
+    fi
+    if mount | grep -q "on /data "; then
+      mounted=1
+    fi
   fi
 fi
 if [ "$mounted" = "1" ]; then
