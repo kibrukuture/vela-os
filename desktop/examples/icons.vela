@@ -1,0 +1,37 @@
+import { appColor, drawIcon } from "../lib/icons.vela";
+import { drawLauncher } from "../lib/launcher.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let w = ui.window(720, 480, "Icons");
+let background = 0x101820;
+ui.frame(w, background);
+
+// Every app icon: rounded corner shows the background, the tile is filled.
+let i = 0;
+while (i < 7) {
+  let x = 40 + i * 80;
+  drawIcon(w, i, x, 40, 48);
+  expect(ui.pixel(w, x + 1, 41) == background, "rounded corner");
+  expect(ui.pixel(w, x + 24, 85) == appColor(i), "tile color");
+  i = i + 1;
+}
+
+// Glyphs: the terminal's dark screen with its prompt, the calculator keys.
+expect(ui.pixel(w, 60, 60) == 0x1E1E1E, "terminal screen");
+expect(ui.pixel(w, 60, 69) == 0xFFFFFF, "terminal prompt");
+expect(ui.pixel(w, 136, 56) == 0xFFFFFF, "calculator key");
+
+// Launcher: the selected app gets an accent ring around its icon.
+drawLauncher(w, 720, 480, 2, 0x007AFF);
+expect(ui.pixel(w, 408, 148) == 0x007AFF, "selection ring");
+expect(ui.pixel(w, 408, 204) == appColor(2), "launcher icon");
+
+let saved = ui.save(w, "/out/icons.png");
+expect(saved, "saved png");
+print("icons passed");

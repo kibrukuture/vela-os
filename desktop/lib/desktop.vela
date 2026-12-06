@@ -3,6 +3,7 @@ import { Theme, mix, whole } from "./theme.vela";
 import { Status } from "./status.vela";
 import { drawStatus } from "./status.vela";
 import { dockGap, dockIcon, dockScaleAt, dockTotalWidth } from "./dock.vela";
+import { drawIcon } from "./icons.vela";
 import { label } from "../../ui/lib/vela-ui.vela";
 
 fn bandColor(top: number, bottom: number, index: number, bands: number): number {
@@ -32,21 +33,15 @@ fn drawMenuBar(
   textColor: number,
   width: number,
   appName: string,
-  appColor: number,
+  appTint: number,
   menu: string,
 ): void {
   ui.rectA(w, 0, 0, width, 24, barColor, barAlpha);
-  ui.rect(w, 12, 8, 8, 8, appColor);
+  ui.rect(w, 12, 8, 8, 8, appTint);
   label(w, 24, 4, appName, textColor);
   label(w, 140, 4, menu, textColor);
 }
 
-fn slotColor(index: number): number {
-  if (index == 0) { return 0x007AFF; }
-  if (index == 1) { return 0x34C759; }
-  if (index == 2) { return 0xFF9F0A; }
-  return 0xFF3B30;
-}
 
 fn hasBit(mask: number, index: number): bool {
   let divisor = 1;
@@ -81,7 +76,7 @@ fn drawDock(
   while (i < slots) {
     let size = icon * dockScaleAt(mouseX, i, width, slots);
     let iconY = y + 8 + (icon - size) / 2;
-    ui.roundRect(w, cursor, iconY, size, size, 10, slotColor(i));
+    drawIcon(w, i, cursor, iconY, size);
     if (hasBit(runningBits, i)) {
       ui.circle(w, cursor + size / 2, y + 52, 2, dotColor);
     }

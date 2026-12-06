@@ -1,0 +1,55 @@
+// App icon set: one rounded tile per app with a simple geometric glyph.
+
+fn appColor(appId: number): number {
+  if (appId == 0) { return 0x444448; }
+  if (appId == 1) { return 0x34C759; }
+  if (appId == 2) { return 0xFF9F0A; }
+  if (appId == 3) { return 0xFF3B30; }
+  if (appId == 4) { return 0x8E8E93; }
+  if (appId == 5) { return 0xAF52DE; }
+  return 0x2F6FED;
+}
+
+fn drawIcon(w: Window, appId: number, x: number, y: number, size: number): void {
+  let u = size / 48;
+  ui.roundRect(w, x, y, size, size, size / 5, appColor(appId));
+
+  if (appId == 0) {
+    ui.rect(w, x + 12 * u, y + 12 * u, 24 * u, 24 * u, 0x1E1E1E);
+    ui.rect(w, x + 16 * u, y + 28 * u, 16 * u, 3 * u, 0xFFFFFF);
+    return;
+  }
+  if (appId == 1) {
+    ui.rect(w, x + 14 * u, y + 14 * u, 8 * u, 8 * u, 0xFFFFFF);
+    ui.rect(w, x + 26 * u, y + 14 * u, 8 * u, 8 * u, 0xFFFFFF);
+    ui.rect(w, x + 14 * u, y + 26 * u, 8 * u, 8 * u, 0xFFFFFF);
+    ui.rect(w, x + 26 * u, y + 26 * u, 8 * u, 8 * u, 0xFFFFFF);
+    return;
+  }
+  if (appId == 2) {
+    ui.rect(w, x + 14 * u, y + 16 * u, 20 * u, 2 * u, 0xFFFFFF);
+    ui.rect(w, x + 14 * u, y + 24 * u, 20 * u, 2 * u, 0xFFFFFF);
+    ui.rect(w, x + 14 * u, y + 32 * u, 12 * u, 2 * u, 0xFFFFFF);
+    return;
+  }
+  if (appId == 3) {
+    ui.rect(w, x + 12 * u, y + 14 * u, 10 * u, 4 * u, 0xFFFFFF);
+    ui.rect(w, x + 12 * u, y + 18 * u, 24 * u, 16 * u, 0xFFFFFF);
+    return;
+  }
+  if (appId == 4) {
+    ui.circle(w, x + 24 * u, y + 24 * u, 10 * u, 0xFFFFFF);
+    ui.circle(w, x + 24 * u, y + 24 * u, 4 * u, appColor(appId));
+    return;
+  }
+  if (appId == 5) {
+    ui.circle(w, x + 24 * u, y + 24 * u, 12 * u, 0xFFFFFF);
+    ui.circle(w, x + 24 * u, y + 24 * u, 10 * u, appColor(appId));
+    ui.rect(w, x + 23 * u, y + 16 * u, 2 * u, 9 * u, 0xFFFFFF);
+    ui.rect(w, x + 24 * u, y + 23 * u, 7 * u, 2 * u, 0xFFFFFF);
+    return;
+  }
+  ui.circle(w, x + 24 * u, y + 24 * u, 12 * u, 0xFFFFFF);
+  ui.circle(w, x + 24 * u, y + 24 * u, 10 * u, appColor(appId));
+  ui.rect(w, x + 16 * u, y + 23 * u, 16 * u, 2 * u, 0xFFFFFF);
+}

@@ -1,0 +1,24 @@
+// App launcher grid.
+import { drawIcon } from "./icons.vela";
+
+fn drawLauncher(w: Window, width: number, height: number, selected: number, accent: number): void {
+  ui.rectA(w, 0, 0, width, height, 0x000000, 140);
+  let columns = 4;
+  let iconSize = 56;
+  let cell = 96;
+  let rows = 2;
+  let left = (width - columns * cell) / 2;
+  let top = (height - rows * cell) / 2;
+  let i = 0;
+  while (i < 7) {
+    let column = i % columns;
+    let row = (i - column) / columns;
+    let x = left + column * cell + (cell - iconSize) / 2;
+    let y = top + row * cell + 8;
+    if (i == selected) {
+      ui.roundRect(w, x - 6, y - 6, iconSize + 12, iconSize + 12, 14, accent);
+    }
+    drawIcon(w, i, x, y, iconSize);
+    i = i + 1;
+  }
+}
