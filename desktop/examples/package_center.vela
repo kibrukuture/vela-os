@@ -1,0 +1,33 @@
+import {
+  advanceInstall,
+  beginInstall,
+  drawPackageCenter,
+  newPackageCenter,
+  selectNext,
+} from "../lib/package_center.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 480;
+let height = 320;
+let w = ui.window(width, height, "Package Center");
+ui.frame(w, 0x101820);
+
+// A selected package that is halfway through installing.
+let center = newPackageCenter();
+center = selectNext(center);
+center = advanceInstall(beginInstall(center), 50);
+drawPackageCenter(w, center, width, height, 0xFFFFFF, 0x1D1D1F, 0x007AFF, 0x8E8E93);
+
+expect(ui.pixel(w, 30, 44 + 34 + 15) == 0x007AFF, "selected row");
+expect(ui.pixel(w, 12 + 20, height - 34) == 0x007AFF, "progress fill");
+expect(ui.pixel(w, width - 32, 44 + 15) == 0x34C759, "installed dot");
+
+let saved = ui.save(w, "/out/package_center.png");
+expect(saved, "saved png");
+print("package center render passed");

@@ -1,0 +1,54 @@
+import {
+  advanceInstall,
+  beginInstall,
+  completeInstall,
+  installedCount,
+  installCommand,
+  newPackageCenter,
+  selectNext,
+  selectPrevious,
+} from "../lib/package_center.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let center = newPackageCenter();
+expect(center.packages.length() == 5, "five packages");
+expect(center.selected == 0, "first selected");
+expect(center.status == "idle", "idle");
+expect(installedCount(center.packages) == 1, "chromium starts installed");
+
+// Selection wraps.
+center = selectNext(center);
+expect(center.selected == 1, "next");
+center = selectPrevious(center);
+expect(center.selected == 0, "previous");
+center = selectPrevious(center);
+expect(center.selected == 4, "previous wraps");
+
+// Command construction.
+expect(installCommand("htop") == "apk add --no-progress htop", "install command");
+
+// Begin, advance and complete an install.
+let started = beginInstall(center);
+expect(started.status == "installing", "installing");
+expect(started.target == "curl", "target is the selected package");
+expect(started.progress == 0, "progress starts at zero");
+let halfway = advanceInstall(started, 50);
+expect(halfway.progress == 50, "progress advanced");
+let done = completeInstall(halfway, 0);
+expect(done.status == "installed", "installed");
+expect(done.progress == 100, "progress complete");
+expect(installedCount(done.packages) == 2, "package marked installed");
+
+// A failing apk keeps the package uninstalled.
+let failed = completeInstall(beginInstall(done), 1);
+expect(failed.status == "failed", "failed");
+expect(find(failed.message, "1") >= 0, "exit status recorded");
+expect(installedCount(failed.packages) == 2, "package stays uninstalled");
+
+print("package center tests passed");

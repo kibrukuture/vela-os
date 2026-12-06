@@ -1,0 +1,188 @@
+// Package center: lists apk packages and tracks installs.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface Package {
+  name: string;
+  description: string;
+  installed: bool;
+}
+
+interface PackageCenter {
+  packages: Vec<Package>;
+  selected: number;
+  status: string;
+  progress: number;
+  message: string;
+  target: string;
+}
+
+fn defaultPackages(): Vec<Package> {
+  let packages: Vec<Package> = vec();
+  packages.push(Package { name: "chromium", description: "Web browser", installed: true });
+  packages.push(Package { name: "htop", description: "Process viewer", installed: false });
+  packages.push(Package { name: "nano", description: "Text editor", installed: false });
+  packages.push(Package { name: "git", description: "Version control", installed: false });
+  packages.push(Package { name: "curl", description: "HTTP client", installed: false });
+  return packages;
+}
+
+fn newPackageCenter(): PackageCenter {
+  return PackageCenter {
+    packages: defaultPackages(),
+    selected: 0,
+    status: "idle",
+    progress: 0,
+    message: "",
+    target: "",
+  };
+}
+
+fn selectNext(center: PackageCenter): PackageCenter {
+  let selected = center.selected + 1;
+  if (selected >= center.packages.length()) {
+    selected = 0;
+  }
+  return PackageCenter {
+    packages: center.packages,
+    selected: selected,
+    status: center.status,
+    progress: center.progress,
+    message: center.message,
+    target: center.target,
+  };
+}
+
+fn selectPrevious(center: PackageCenter): PackageCenter {
+  let selected = center.selected - 1;
+  if (selected < 0) {
+    selected = center.packages.length() - 1;
+  }
+  return PackageCenter {
+    packages: center.packages,
+    selected: selected,
+    status: center.status,
+    progress: center.progress,
+    message: center.message,
+    target: center.target,
+  };
+}
+
+fn installCommand(name: string): string {
+  return "apk add --no-progress " + name;
+}
+
+fn beginInstall(center: PackageCenter): PackageCenter {
+  let name = center.packages.get(center.selected).name;
+  return PackageCenter {
+    packages: center.packages,
+    selected: center.selected,
+    status: "installing",
+    progress: 0,
+    message: "",
+    target: name,
+  };
+}
+
+fn advanceInstall(center: PackageCenter, amount: number): PackageCenter {
+  let progress = center.progress + amount;
+  if (progress > 100) {
+    progress = 100;
+  }
+  return PackageCenter {
+    packages: center.packages,
+    selected: center.selected,
+    status: center.status,
+    progress: progress,
+    message: center.message,
+    target: center.target,
+  };
+}
+
+fn completeInstall(center: PackageCenter, status: number): PackageCenter {
+  let target = center.target;
+  let state = "installed";
+  let message = "";
+  if (status != 0) {
+    state = "failed";
+    message = "apk exited with " + toString(status);
+  }
+  let progress = center.progress;
+  if (state == "installed") {
+    progress = 100;
+    let i = 0;
+    while (i < center.packages.length()) {
+      let entry = center.packages.get(i);
+      if (entry.name == target) {
+        center.packages.set(
+          i,
+          Package { name: entry.name, description: entry.description, installed: true },
+        );
+      }
+      i = i + 1;
+    }
+  }
+  return PackageCenter {
+    packages: center.packages,
+    selected: center.selected,
+    status: state,
+    progress: progress,
+    message: message,
+    target: target,
+  };
+}
+
+// Runs apk through the shell and records the result.
+fn runInstall(center: PackageCenter): PackageCenter {
+  let started = beginInstall(center);
+  let process = spawn(installCommand(started.target));
+  let status = wait(process);
+  return completeInstall(started, status);
+}
+
+fn installedCount(packages: Vec<Package>): number {
+  let count = 0;
+  let i = 0;
+  while (i < packages.length()) {
+    if (packages.get(i).installed) {
+      count = count + 1;
+    }
+    i = i + 1;
+  }
+  return count;
+}
+
+fn drawPackageCenter(
+  w: Window,
+  center: PackageCenter,
+  width: number,
+  height: number,
+  background: number,
+  text: number,
+  accent: number,
+  muted: number,
+): void {
+  ui.rect(w, 0, 0, width, height, background);
+  label(w, 16, 12, "Package Center", text);
+  let i = 0;
+  while (i < center.packages.length()) {
+    let entry = center.packages.get(i);
+    let top = 44 + i * 34;
+    if (i == center.selected) {
+      ui.roundRect(w, 12, top, width - 24, 30, 6, accent);
+    }
+    label(w, 24, top + 7, entry.name, text);
+    let state = 0xB0B0B5;
+    if (entry.installed) {
+      state = 0x34C759;
+    }
+    ui.circle(w, width - 32, top + 15, 5, state);
+    i = i + 1;
+  }
+  let barTop = height - 40;
+  ui.roundRect(w, 12, barTop, width - 24, 12, 6, 0xE5E5EA);
+  let progressWidth = (width - 24) * center.progress / 100;
+  if (progressWidth > 0) {
+    ui.roundRect(w, 12, barTop, progressWidth, 12, 6, accent);
+  }
+  label(w, 16, height - 24, center.status + " " + center.message, muted);
+}
