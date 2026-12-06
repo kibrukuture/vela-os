@@ -28,6 +28,7 @@ runExamples(
     { file: join(root, "examples", "dock_menu.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "package_center.vela"), width: 480, height: 320 },
     { file: join(root, "examples", "icons.vela"), width: 720, height: 480 },
+    { file: join(root, "examples", "terminal_window.vela"), width: 720, height: 480 },
   ],
   out,
 );

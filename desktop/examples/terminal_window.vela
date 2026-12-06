@@ -1,0 +1,44 @@
+import {
+  drawTerminalContent,
+  newTerminalApp,
+  pumpOutput,
+  sendInput,
+} from "../lib/terminal_ui.vela";
+import { drawWindow } from "../lib/decorations.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Type a command through the pty and read the shell's reply.
+let app = newTerminalApp("Shell");
+app = sendInput(app, "echo terminal\n");
+app = pumpOutput(app);
+expect(find(app.tabs.get(0).scrollback, "terminal") >= 0, "pty output captured");
+
+let w = ui.window(720, 480, "Terminal Window");
+ui.frame(w, 0x101820);
+drawWindow(w, 40, 40, 520, 320, "Terminal", 0x1E1E1E, 0xE8E8E8, 0x1D1D1F);
+drawTerminalContent(
+  w,
+  41,
+  69,
+  518,
+  290,
+  app.tabs,
+  app.active,
+  0x1E1E1E,
+  0xF5F5F7,
+  0x007AFF,
+);
+
+expect(ui.pixel(w, 400, 55) == 0xE8E8E8, "title bar");
+expect(ui.pixel(w, 300, 80) == 0x2C2C2E, "tab bar");
+expect(ui.pixel(w, 300, 200) == 0x1E1E1E, "terminal background");
+
+let saved = ui.save(w, "/out/terminal_window.png");
+expect(saved, "saved png");
+print("terminal window passed");

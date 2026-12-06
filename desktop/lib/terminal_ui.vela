@@ -104,3 +104,32 @@ fn drawTerminalApp(
   }
   label(w, 12, 40, scrollbackTail(app.tabs, app.active, 200), foreground);
 }
+
+// Draws the terminal inside a window content area.
+fn drawTerminalContent(
+  w: Window,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  tabs: Vec<Tab>,
+  active: number,
+  background: number,
+  foreground: number,
+  accent: number,
+): void {
+  ui.rect(w, x, y, width, height, background);
+  ui.rect(w, x, y, width, 24, 0x2C2C2E);
+  let i = 0;
+  while (i < tabs.length()) {
+    let tab = tabs.get(i);
+    let color = 0x8E8E93;
+    if (i == active) {
+      color = accent;
+    }
+    ui.roundRect(w, x + 6 + i * 96, y + 4, 88, 16, 4, color);
+    label(w, x + 12 + i * 96, y + 5, tab.title, 0xFFFFFF);
+    i = i + 1;
+  }
+  label(w, x + 10, y + 34, scrollbackTail(tabs, active, 160), foreground);
+}
