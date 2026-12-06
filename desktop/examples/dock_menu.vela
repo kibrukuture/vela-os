@@ -1,0 +1,69 @@
+import {
+  actionFor,
+  closedMenu,
+  drawDockMenu,
+  menuHeight,
+  menuHit,
+  menuItem,
+  menuWidth,
+  menuX,
+  menuY,
+  openMenu,
+  selectNext,
+  selectPrevious,
+} from "../lib/dock_menu.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let menu = closedMenu();
+expect(!menu.open, "starts closed");
+
+menu = openMenu(menu, 2);
+expect(menu.open && menu.slot == 2, "opened on slot 2");
+expect(menu.selected == 0, "first item selected");
+
+menu = selectNext(menu);
+expect(menu.selected == 1, "next item");
+menu = selectNext(selectNext(menu));
+expect(menu.selected == 0, "wraps");
+menu = selectPrevious(menu);
+expect(menu.selected == 2, "previous wraps");
+
+expect(menuItem(0) == "Open", "open label");
+expect(actionFor(0) == "open", "open action");
+expect(actionFor(1) == "minimize", "minimize action");
+expect(actionFor(2) == "close", "close action");
+
+// Geometry and hit-testing.
+let left = menuX(2, 720, 4);
+let top = menuY(480);
+expect(left == 366, "menu x follows the slot");
+expect(top == 312, "menu sits above the dock");
+expect(menuHit(left, top, 370, 320) == 0, "hit first item");
+expect(menuHit(left, top, 370, 350) == 1, "hit second item");
+expect(menuHit(left, top, 370, 380) == 2, "hit third item");
+expect(menuHit(left, top, 370, 400) == -1, "below the items");
+expect(menuHit(left, top, 200, 320) == -1, "outside horizontally");
+
+// Rendering: the selected row is highlighted.
+let w = ui.window(720, 480, "Dock Menu");
+ui.frame(w, 0x101820);
+drawDockMenu(w, left, top, false, 0, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+expect(ui.pixel(w, left + 10, top + 14) == 0x101820, "closed menu draws nothing");
+
+drawDockMenu(w, left, top, true, 0, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+expect(ui.pixel(w, left + 10, top + 14) == 0x007AFF, "first item selected");
+expect(ui.pixel(w, left + 130, top + 80) == 0xFFFFFF, "menu background");
+
+ui.frame(w, 0x101820);
+drawDockMenu(w, left, top, true, 1, 0xFFFFFF, 0x1D1D1F, 0x007AFF);
+expect(ui.pixel(w, left + 10, top + 42) == 0x007AFF, "second item selected");
+
+let saved = ui.save(w, "/out/dock_menu.png");
+expect(saved, "saved png");
+print("dock menu passed");

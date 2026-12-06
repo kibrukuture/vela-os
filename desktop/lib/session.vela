@@ -15,6 +15,7 @@ import {
 } from "./apps.vela";
 import { dockHit } from "./dock.vela";
 import { defaultStatus } from "./status.vela";
+import { closeMenu, closedMenu, drawDockMenu, menuX, menuY, openMenu } from "./dock_menu.vela";
 
 fn desktopWidth(): number {
   return 720;
@@ -43,6 +44,7 @@ fn runDesktop(frames: number): Window {
   registry = registerWindow(registry, 2, 2);
   let count = 0;
   let running = true;
+  let dockMenu = closedMenu();
   while (running) {
     let width = ui.width(w);
     let height = ui.height(w);
@@ -71,26 +73,48 @@ fn runDesktop(frames: number): Window {
       }
       index = index + 1;
     }
+    if (dockMenu.open) {
+      drawDockMenu(
+        w,
+        menuX(dockMenu.slot, width, 7),
+        menuY(height),
+        true,
+        dockMenu.selected,
+        0xFFFFFF,
+        0x1D1D1F,
+        0x007AFF,
+      );
+    }
     ui.present(w);
     let event = ui.poll(w);
     let mouseX = ui.mouseX();
     let mouseY = ui.mouseY();
-    if (event == 3) {
+    if (event == 6) {
       let slot = dockHit(mouseX, mouseY, width, height, 7);
       if (slot >= 0) {
-        let action = dockAction(registry.windows, slot);
-        if (action >= 0) {
-          wm = focusWindow(wm, action);
-        } else {
-          let app = appById(registry.apps, slot);
-          wm = openWindow(wm, app.title, 120, 120, 320, 220);
-          registry = registerWindow(registry, wm.focus, slot);
-          if (app.command != "") {
-            spawn(app.command);
-          }
-        }
+        dockMenu = openMenu(dockMenu, slot);
+      }
+    }
+    if (event == 3) {
+      if (dockMenu.open) {
+        dockMenu = closeMenu(dockMenu);
       } else {
-        wm = pressWindow(wm, mouseX, mouseY);
+        let slot = dockHit(mouseX, mouseY, width, height, 7);
+        if (slot >= 0) {
+          let action = dockAction(registry.windows, slot);
+          if (action >= 0) {
+            wm = focusWindow(wm, action);
+          } else {
+            let app = appById(registry.apps, slot);
+            wm = openWindow(wm, app.title, 120, 120, 320, 220);
+            registry = registerWindow(registry, wm.focus, slot);
+            if (app.command != "") {
+              spawn(app.command);
+            }
+          }
+        } else {
+          wm = pressWindow(wm, mouseX, mouseY);
+        }
       }
     }
     if (event == 4) {

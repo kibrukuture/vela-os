@@ -1,0 +1,112 @@
+// Dock context menu: open, minimize and close actions for a dock slot.
+import { label } from "../../ui/lib/vela-ui.vela";
+import { dockGap, dockIcon, dockX } from "./dock.vela";
+import { whole } from "./theme.vela";
+
+interface DockMenu {
+  open: bool;
+  slot: number;
+  selected: number;
+}
+
+fn closedMenu(): DockMenu {
+  return DockMenu { open: false, slot: -1, selected: 0 };
+}
+
+fn openMenu(menu: DockMenu, slot: number): DockMenu {
+  return DockMenu { open: true, slot: slot, selected: 0 };
+}
+
+fn closeMenu(menu: DockMenu): DockMenu {
+  return DockMenu { open: false, slot: menu.slot, selected: 0 };
+}
+
+fn selectNext(menu: DockMenu): DockMenu {
+  let selected = menu.selected + 1;
+  if (selected > 2) {
+    selected = 0;
+  }
+  return DockMenu { open: menu.open, slot: menu.slot, selected: selected };
+}
+
+fn selectPrevious(menu: DockMenu): DockMenu {
+  let selected = menu.selected - 1;
+  if (selected < 0) {
+    selected = 2;
+  }
+  return DockMenu { open: menu.open, slot: menu.slot, selected: selected };
+}
+
+fn menuItem(index: number): string {
+  if (index == 0) { return "Open"; }
+  if (index == 1) { return "Minimize"; }
+  return "Close";
+}
+
+fn actionFor(index: number): string {
+  if (index == 0) { return "open"; }
+  if (index == 1) { return "minimize"; }
+  return "close";
+}
+
+fn menuWidth(): number {
+  return 140;
+}
+
+fn menuHeight(): number {
+  return 92;
+}
+
+fn itemHeight(): number {
+  return 28;
+}
+
+fn menuPadding(): number {
+  return 4;
+}
+
+// The menu sits above the clicked dock slot.
+fn menuX(slot: number, width: number, slots: number): number {
+  return dockX(width, slots) + dockGap() + slot * (dockIcon() + dockGap());
+}
+
+fn menuY(height: number): number {
+  return height - 12 - 56 - 8 - menuHeight();
+}
+
+// Index of the menu item at a point, or -1.
+fn menuHit(left: number, top: number, x: number, y: number): number {
+  if (x < left || x >= left + menuWidth() || y < top || y >= top + menuHeight()) {
+    return -1;
+  }
+  let row = whole((y - top - menuPadding()) / itemHeight());
+  if (row < 0 || row > 2) {
+    return -1;
+  }
+  return row;
+}
+
+fn drawDockMenu(
+  w: Window,
+  left: number,
+  top: number,
+  open: bool,
+  selected: number,
+  surface: number,
+  text: number,
+  accent: number,
+): void {
+  if (!open) {
+    return;
+  }
+  ui.roundRect(w, left, top, menuWidth(), menuHeight(), 10, surface);
+  let i = 0;
+  while (i < 3) {
+    let rowTop = top + menuPadding() + i * itemHeight();
+    if (i == selected) {
+      ui.roundRect(w, left + 4, rowTop, menuWidth() - 8, itemHeight() - 4, 6, accent);
+    }
+    label(w, left + 12, rowTop + 6, menuItem(i), text);
+    i = i + 1;
+  }
+}
