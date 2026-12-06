@@ -1,0 +1,25 @@
+import { appById, appPackage, newAppRegistry } from "../lib/apps.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let registry = newAppRegistry();
+expect(registry.apps.length() == 14, "fourteen apps");
+
+// The installable apps have a title, a launch command and an apk package.
+let i = 7;
+while (i < 14) {
+  let app = appById(registry.apps, i);
+  expect(app.id == i, "id matches the slot");
+  expect(stringLength(app.title) > 0, "title");
+  expect(stringLength(app.command) > 0, "command");
+  expect(stringLength(appPackage(i)) > 0, "package");
+  print("pkg:" + appPackage(i));
+  i = i + 1;
+}
+
+print("apps catalog tests passed");

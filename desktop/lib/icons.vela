@@ -7,6 +7,13 @@ fn appColor(appId: number): number {
   if (appId == 3) { return 0xFF3B30; }
   if (appId == 4) { return 0x8E8E93; }
   if (appId == 5) { return 0xAF52DE; }
+  if (appId == 7) { return 0x007AFF; }
+  if (appId == 8) { return 0xFF2D55; }
+  if (appId == 9) { return 0xAF52DE; }
+  if (appId == 10) { return 0xFF3B30; }
+  if (appId == 11) { return 0x8E8E93; }
+  if (appId == 12) { return 0x34C759; }
+  if (appId == 13) { return 0x5856D6; }
   return 0x2F6FED;
 }
 

@@ -7,7 +7,7 @@ const before = process.env.BEFORE ?? "/tmp/before.ppm";
 const after = process.env.AFTER ?? "/tmp/after.ppm";
 
 // Absolute tablet coordinates (0..0x7fff) for a 1280x800 display.
-const clickX = Math.round((796 / 1280) * 0x7fff);
+const clickX = Math.round((614 / 1280) * 0x7fff);
 const clickY = Math.round((760 / 800) * 0x7fff);
 
 await Bun.connect({

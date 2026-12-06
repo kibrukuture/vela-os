@@ -87,7 +87,7 @@ fn runDesktop(frames: number): Window {
     let mouseY = ui.mouseY();
 
     if (event == 6) {
-      let slot = dockHit(mouseX, mouseY, ui.width(w), ui.height(w), 7);
+      let slot = dockHit(mouseX, mouseY, ui.width(w), ui.height(w), 14);
       if (slot >= 0) {
         dockMenu = openMenu(dockMenu, slot);
       }
@@ -96,7 +96,7 @@ fn runDesktop(frames: number): Window {
       if (dockMenu.open) {
         dockMenu = closeMenu(dockMenu);
       } else {
-        let slot = dockHit(mouseX, mouseY, ui.width(w), ui.height(w), 7);
+        let slot = dockHit(mouseX, mouseY, ui.width(w), ui.height(w), 14);
         if (slot >= 0) {
           let action = dockAction(registry.windows, slot);
           if (action >= 0) {
@@ -172,7 +172,7 @@ fn runDesktop(frames: number): Window {
       theme = applyWallpaper(darkTheme(), wallpaper);
     }
     ui.frame(w, theme.background);
-    let mask = runningMask(registry.windows, 7);
+    let mask = runningMask(registry.windows, 14);
     let appName = "Vela";
     let menu = "File";
     if (wm.focus >= 0) {
@@ -182,7 +182,7 @@ fn runDesktop(frames: number): Window {
         menu = appMenu(focusedApp);
       }
     }
-    drawDesktop(w, theme, width, height, 24, appName, menu, status, 7, mask, mouseX);
+    drawDesktop(w, theme, width, height, 24, appName, menu, status, 14, mask, mouseX);
     drawWindows(w, wm.windows, wm.focus, wm.workspace, 0xE8E8E8, 0xC7C7CC, 0x1D1D1F);
 
     // Every visible window's app content on top of the chrome.
@@ -214,7 +214,7 @@ fn runDesktop(frames: number): Window {
     if (dockMenu.open) {
       drawDockMenu(
         w,
-        menuX(dockMenu.slot, width, 7),
+        menuX(dockMenu.slot, width, 14),
         menuY(height),
         true,
         dockMenu.selected,

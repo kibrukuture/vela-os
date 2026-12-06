@@ -28,7 +28,26 @@ fn defaultApps(): Vec<AppInfo> {
   apps.push(AppInfo { id: 4, title: "Settings", iconColor: 0x8E8E93, command: "" });
   apps.push(AppInfo { id: 5, title: "Clock", iconColor: 0xAF52DE, command: "" });
   apps.push(AppInfo { id: 6, title: "Browser", iconColor: 0x2F6FED, command: "/usr/local/bin/vela-browser" });
+  apps.push(AppInfo { id: 7, title: "Mail", iconColor: 0x007AFF, command: "thunderbird" });
+  apps.push(AppInfo { id: 8, title: "Player", iconColor: 0xFF2D55, command: "mpv --idle" });
+  apps.push(AppInfo { id: 9, title: "Images", iconColor: 0xAF52DE, command: "loupe" });
+  apps.push(AppInfo { id: 10, title: "PDF", iconColor: 0xFF3B30, command: "zathura" });
+  apps.push(AppInfo { id: 11, title: "Archive", iconColor: 0x8E8E93, command: "file-roller" });
+  apps.push(AppInfo { id: 12, title: "Screenshot", iconColor: 0x34C759, command: "grim /tmp/vela-shot.png" });
+  apps.push(AppInfo { id: 13, title: "Code", iconColor: 0x5856D6, command: "helix" });
   return apps;
+}
+
+// The apk package providing an app, for installing it in the VM.
+fn appPackage(appId: number): string {
+  if (appId == 7) { return "thunderbird"; }
+  if (appId == 8) { return "mpv"; }
+  if (appId == 9) { return "loupe"; }
+  if (appId == 10) { return "zathura"; }
+  if (appId == 11) { return "file-roller"; }
+  if (appId == 12) { return "grim"; }
+  if (appId == 13) { return "helix"; }
+  return "";
 }
 
 fn newAppRegistry(): AppRegistry {
@@ -125,6 +144,13 @@ fn appMenu(appId: number): string {
   if (appId == 4) { return "Preferences"; }
   if (appId == 5) { return "Time"; }
   if (appId == 6) { return "Bookmarks"; }
+  if (appId == 7) { return "Mail"; }
+  if (appId == 8) { return "Playback"; }
+  if (appId == 9) { return "View"; }
+  if (appId == 10) { return "Document"; }
+  if (appId == 11) { return "Archive"; }
+  if (appId == 12) { return "Capture"; }
+  if (appId == 13) { return "Code"; }
   return "File";
 }
 
