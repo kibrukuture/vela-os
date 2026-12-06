@@ -212,6 +212,9 @@ workspaces=2
 volume=40
 EOF
 
+# Mount points for the data disk and the CD inside the read-only root.
+mkdir -p "$ROOTFS/data"
+
 # Squashfs root: the big rootfs lives on the ISO, the initramfs stays small.
 mkdir -p "$ISO/boot"
 mksquashfs "$ROOTFS" "$ISO/boot/rootfs.squashfs" -comp gzip -noappend -quiet
@@ -280,6 +283,8 @@ if [ ! -f "$rootfs" ]; then
   exec /bin/sh
 fi
 mount -t squashfs -o ro "$rootfs" /newroot
+mkdir -p /newroot/mnt
+mount --move /media /newroot/mnt 2>/dev/null || true
 mount --move /proc /newroot/proc
 mount --move /sys /newroot/sys
 mount --move /dev /newroot/dev

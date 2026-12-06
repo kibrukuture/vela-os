@@ -34,9 +34,7 @@ dd if=/dev/zero of="$disk" bs=1048576 count=1024 2>/dev/null
 # First boot: mount the CD and stage the update through the serial shell.
 (
   sleep 30
-  echo "mkdir -p /cdrom"
-  echo "mount /dev/vdb /cdrom"
-  echo "/usr/local/bin/vela-update /cdrom/boot/rootfs.squashfs 2.0.0"
+  echo "/usr/local/bin/vela-update /mnt/boot/rootfs.squashfs 2.0.0"
   echo "echo UPDATE-DONE"
   sleep 120
 ) | qemu-system-aarch64 \
@@ -67,6 +65,7 @@ qemu-system-aarch64 \
   -bios "$firmware" \
   -drive file="$disk",if=none,id=data0,format=raw \
   -device virtio-blk-pci,drive=data0 \
+  -cdrom "$iso" \
   -serial "file:$second" -display none -monitor none &
 qpid=$!
 n=0
