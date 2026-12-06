@@ -1,26 +1,85 @@
-// Lock screen overlay and power menu.
+// Lock screen overlay, password entry and power menu.
 import { label } from "../../ui/lib/vela-ui.vela";
 
 interface LockState {
   locked: bool;
   menuOpen: bool;
   selected: number;
+  input: string;
+  failed: bool;
 }
 
 fn unlockedState(): LockState {
-  return LockState { locked: false, menuOpen: false, selected: 0 };
+  return LockState { locked: false, menuOpen: false, selected: 0, input: "", failed: false };
 }
 
 fn lockScreen(state: LockState): LockState {
-  return LockState { locked: true, menuOpen: state.menuOpen, selected: state.selected };
+  return LockState {
+    locked: true,
+    menuOpen: state.menuOpen,
+    selected: state.selected,
+    input: "",
+    failed: false,
+  };
 }
 
 fn unlockScreen(state: LockState): LockState {
-  return LockState { locked: false, menuOpen: false, selected: 0 };
+  return LockState {
+    locked: false,
+    menuOpen: false,
+    selected: 0,
+    input: "",
+    failed: false,
+  };
+}
+
+fn typePassword(state: LockState, text: string): LockState {
+  return LockState {
+    locked: state.locked,
+    menuOpen: state.menuOpen,
+    selected: state.selected,
+    input: state.input + text,
+    failed: state.failed,
+  };
+}
+
+fn deletePassword(state: LockState): LockState {
+  let input = state.input;
+  if (stringLength(input) > 0) {
+    input = substring(input, 0, stringLength(input) - 1);
+  }
+  return LockState {
+    locked: state.locked,
+    menuOpen: state.menuOpen,
+    selected: state.selected,
+    input: input,
+    failed: state.failed,
+  };
+}
+
+// `accepted` comes from the account check (authenticate).
+fn attemptUnlock(state: LockState, accepted: bool): LockState {
+  let locked = state.locked;
+  let failed = false;
+  let input = state.input;
+  if (locked && !accepted) {
+    failed = true;
+    input = "";
+  }
+  if (locked && accepted) {
+    locked = false;
+  }
+  return LockState { locked: locked, menuOpen: false, selected: 0, input: input, failed: failed };
 }
 
 fn togglePowerMenu(state: LockState): LockState {
-  return LockState { locked: state.locked, menuOpen: !state.menuOpen, selected: state.selected };
+  return LockState {
+    locked: state.locked,
+    menuOpen: !state.menuOpen,
+    selected: state.selected,
+    input: state.input,
+    failed: state.failed,
+  };
 }
 
 // Wraps around three entries: lock, restart, shutdown.
@@ -29,7 +88,13 @@ fn lockSelectNext(state: LockState): LockState {
   if (next > 2) {
     next = 0;
   }
-  return LockState { locked: state.locked, menuOpen: state.menuOpen, selected: next };
+  return LockState {
+    locked: state.locked,
+    menuOpen: state.menuOpen,
+    selected: next,
+    input: state.input,
+    failed: state.failed,
+  };
 }
 
 fn lockSelectPrevious(state: LockState): LockState {
@@ -37,7 +102,13 @@ fn lockSelectPrevious(state: LockState): LockState {
   if (previous < 0) {
     previous = 2;
   }
-  return LockState { locked: state.locked, menuOpen: state.menuOpen, selected: previous };
+  return LockState {
+    locked: state.locked,
+    menuOpen: state.menuOpen,
+    selected: previous,
+    input: state.input,
+    failed: state.failed,
+  };
 }
 
 fn actionName(selected: number): string {
@@ -104,6 +175,8 @@ fn drawLockScreen(
   locked: bool,
   menuOpen: bool,
   selected: number,
+  inputLength: number,
+  failed: bool,
   background: number,
   surface: number,
   text: number,
@@ -120,6 +193,18 @@ fn drawLockScreen(
   ui.roundRect(w, left, top, lockWidth, lockHeight, 16, background);
   label(w, left + 20, top + 20, "Vela OS", text);
   label(w, left + 20, top + 44, "Locked", text);
+
+  // One dot per typed password character.
+  let dotX = width / 2 - inputLength * 8 / 2;
+  let i = 0;
+  while (i < inputLength) {
+    ui.circle(w, dotX + i * 8 + 4, top + 84, 3, text);
+    i = i + 1;
+  }
+  if (failed) {
+    ui.circle(w, width / 2, top + 104, 4, 0xFF3B30);
+  }
+
   ui.circle(w, width / 2, top + lockHeight - 28, 16, accent);
   drawPowerMenu(w, width, height, menuOpen, selected, surface, text, accent);
 }

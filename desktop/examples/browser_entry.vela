@@ -16,7 +16,7 @@ fn expect(condition: bool, message: string): void {
 }
 
 let registry = newAppRegistry();
-expect(registry.apps.length() == 7, "seven apps");
+expect(registry.apps.length() == 14, "fourteen apps");
 
 let browser = appById(registry.apps, 6);
 expect(browser.title == "Browser", "browser app");

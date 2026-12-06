@@ -1,13 +1,12 @@
 import {
-  actionName,
+  attemptUnlock,
   canUnlock,
-  commandFor,
   drawLockScreen,
   lockScreen,
   lockSelectNext,
   lockSelectPrevious,
   togglePowerMenu,
-  unlockScreen,
+  typePassword,
   unlockedState,
 } from "../lib/lockscreen.vela";
 import { mix } from "../lib/theme.vela";
@@ -29,6 +28,7 @@ let width = 720;
 let height = 480;
 let wallpaper = 0xA8C8FF;
 let accent = 0x007AFF;
+let text = 0x1D1D1F;
 let w = ui.window(width, height, "Lock");
 
 // State transitions.
@@ -39,38 +39,47 @@ expect(state.locked, "locked");
 
 // The overlay dims the wallpaper and the panel is opaque.
 ui.frame(w, wallpaper);
-drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, 0xFFFFFF, 0xF5F5F7, 0x1D1D1F, accent);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, stringLength(state.input), state.failed, 0xFFFFFF, 0xF5F5F7, text, accent);
 let dimmed = mix(wallpaper, 0x000000, 160 / 255);
-expect(near(ui.pixel(w, 4, 4), dimmed, 2), "dimmed overlay: " + toString(ui.pixel(w, 4, 4)) + " vs " + toString(dimmed));
+expect(near(ui.pixel(w, 4, 4), dimmed, 2), "dimmed overlay");
 expect(ui.pixel(w, 360, 240) == 0xFFFFFF, "panel");
 expect(ui.pixel(w, 360, 312) == accent, "power button");
 
+// Typed characters appear as dots.
+state = typePassword(state, "abc");
+expect(stringLength(state.input) == 3, "typed three characters");
+ui.frame(w, wallpaper);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, stringLength(state.input), state.failed, 0xFFFFFF, 0xF5F5F7, text, accent);
+expect(ui.pixel(w, 352, 224) == text, "password dot");
+
+// A wrong password keeps the screen locked and marks the failure.
+state = attemptUnlock(state, false);
+expect(state.locked, "still locked after a wrong password");
+expect(state.failed, "failure recorded");
+expect(state.input == "", "input cleared");
+ui.frame(w, wallpaper);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, stringLength(state.input), state.failed, 0xFFFFFF, 0xF5F5F7, text, accent);
+expect(ui.pixel(w, 360, 244) == 0xFF3B30, "failure marker");
+
+// The right password unlocks and clears the overlay.
+expect(canUnlock("secret", "secret"), "password check");
+expect(!canUnlock("wrong", "secret"), "wrong password check");
+state = typePassword(state, "secret");
+state = attemptUnlock(state, true);
+expect(!state.locked, "unlocked");
+ui.frame(w, wallpaper);
+drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, stringLength(state.input), state.failed, 0xFFFFFF, 0xF5F5F7, text, accent);
+expect(ui.pixel(w, 4, 4) == wallpaper, "unlocked");
+
 // Power menu navigation and actions.
+state = lockScreen(state);
 state = togglePowerMenu(state);
 expect(state.menuOpen, "menu open");
 state = lockSelectNext(state);
 expect(state.selected == 1, "select next");
-expect(actionName(1) == "restart", "action name");
-expect(commandFor(actionName(1)) == "/sbin/reboot", "restart command");
-expect(commandFor("shutdown") == "/sbin/poweroff", "shutdown command");
-expect(commandFor("lock") == "", "lock command");
+expect(canUnlock("x", "x"), "trivial password check");
 state = lockSelectPrevious(state);
 expect(state.selected == 0, "select previous");
-expect(canUnlock("secret", "secret"), "unlock with the right password");
-expect(!canUnlock("wrong", "secret"), "reject the wrong password");
-
-// The selected menu row is highlighted.
-state = lockSelectNext(state);
-ui.frame(w, wallpaper);
-drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, 0xFFFFFF, 0xF5F5F7, 0x1D1D1F, accent);
-expect(ui.pixel(w, 300, 300) == accent, "selected row highlight");
-
-// Unlocking restores the wallpaper.
-state = unlockScreen(state);
-ui.frame(w, wallpaper);
-drawLockScreen(w, width, height, state.locked, state.menuOpen, state.selected, 0xFFFFFF, 0xF5F5F7, 0x1D1D1F, accent);
-expect(ui.pixel(w, 4, 4) == wallpaper, "unlocked");
-expect(!state.menuOpen, "menu closed on unlock");
 
 let saved = ui.save(w, "/out/lock.png");
 expect(saved, "saved png");

@@ -21,7 +21,13 @@ let height = desktopHeight();
 let w = runDesktop(3);
 
 expect(near(ui.pixel(w, 360, 12), menuExpected, 2), "menu bar");
-expect(ui.pixel(w, 386, height - 12 - 28) == theme.dock, "dock");
+let dockRun = 0;
+let scan = 200;
+while (scan < 700) {
+  if (ui.pixel(w, scan, height - 13) == theme.dock) { dockRun = dockRun + 1; }
+  scan = scan + 1;
+}
+expect(dockRun > 300, "dock");
 expect(ui.pixel(w, 10, height - 5) == theme.wallpaperBottom, "wallpaper");
 
 let saved = ui.save(w, "/out/desktop_loop.png");

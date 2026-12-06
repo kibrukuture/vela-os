@@ -28,7 +28,8 @@ import {
   paletteSelectNext,
 } from "./palette.vela";
 import { closedCenter, drawControlCenter, toggleCenter, toggleTheme } from "./control_center.vela";
-import { drawLockScreen, lockScreen, unlockScreen, unlockedState } from "./lockscreen.vela";
+import { attemptUnlock, drawLockScreen, lockScreen, typePassword, unlockedState } from "./lockscreen.vela";
+import { authenticate, createAccount, loadAccounts } from "./accounts.vela";
 import {
   drawToasts,
   expire,
@@ -77,6 +78,10 @@ fn runDesktop(frames: number): Window {
     center = toggleTheme(center);
   }
   let lock = unlockedState();
+  let accounts = loadAccounts("/data/etc-vela/accounts.conf");
+  if (accounts.users.length() == 0) {
+    accounts = createAccount(accounts, "vela", "vela");
+  }
   let notifications = newNotificationCenter();
   let count = 0;
   let running = true;
@@ -132,7 +137,15 @@ fn runDesktop(frames: number): Window {
       }
       if (key == 27) {
         palette = closePalette(palette);
-        lock = unlockScreen(lock);
+      }
+      if (key == 13 && lock.locked) {
+        let name = "";
+        if (accounts.users.length() > 0) {
+          name = accounts.users.get(0).name;
+        }
+        let password = lock.input;
+        let accepted = authenticate(accounts.users, name, password) >= 0;
+        lock = attemptUnlock(lock, accepted);
       }
       if (key == 1073741885) {
         center = toggleTheme(center);
@@ -153,7 +166,9 @@ fn runDesktop(frames: number): Window {
       }
     }
     if (event == 7) {
-      if (palette.open) {
+      if (lock.locked) {
+        lock = typePassword(lock, ui.text(w));
+      } else if (palette.open) {
         palette = appendQuery(palette, ui.text(w));
       } else {
         terminal = sendInput(terminal, ui.text(w));
@@ -250,6 +265,8 @@ fn runDesktop(frames: number): Window {
         true,
         lock.menuOpen,
         lock.selected,
+        stringLength(lock.input),
+        lock.failed,
         0xFFFFFF,
         0xF5F5F7,
         0x1D1D1F,
