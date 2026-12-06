@@ -52,7 +52,7 @@ trap cleanup EXIT INT TERM
   sleep 2
   echo quit
 ) | qemu-system-aarch64 \
-  -M virt -accel hvf -cpu host -m 2048 \
+  -M virt -accel hvf -cpu host -m 4096 \
   -bios "$firmware" \
   -device virtio-gpu-pci -device virtio-keyboard-pci -device virtio-mouse-pci \
   -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \

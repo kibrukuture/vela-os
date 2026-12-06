@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -46,6 +46,18 @@ fi
 exec /usr/local/bin/vela-desktop
 EOF
 chmod +x "$ROOTFS/usr/local/bin/vela-session"
+
+# Chromium from Alpine, launched as a Wayland client.
+if [ ! -x "$ROOTFS/usr/bin/chromium" ]; then
+  echo "chromium is missing from the rootfs" >&2
+  exit 1
+fi
+cat > "$ROOTFS/usr/local/bin/vela-browser" <<'EOF'
+#!/bin/sh
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/vela}
+exec /usr/bin/chromium --ozone-platform=wayland --no-sandbox --user-data-dir=/tmp/chromium "$@"
+EOF
+chmod +x "$ROOTFS/usr/local/bin/vela-browser"
 
 # PID 1: mount the pseudo filesystems, then hand over to the Vela init.
 cat > "$ROOTFS/init" <<'EOF'
