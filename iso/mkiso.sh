@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools sway xkeyboard-config swaybg
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools sway xkeyboard-config swaybg linux-firmware iwd
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -134,6 +134,13 @@ if ! ifconfig eth0 2>/dev/null | grep -q "inet "; then
 fi
 ip addr show eth0 2>/dev/null || true
 ifconfig eth0 2>/dev/null || true
+# Wi-Fi: iwd owns the driver's userland, DHCP comes from the kernel device.
+if command -v iwd >/dev/null 2>&1; then
+  iwd >/dev/null 2>&1 &
+fi
+if [ -d /sys/class/net/wlan0 ]; then
+  dhcpcd -q -t 10 wlan0 || true
+fi
 echo "vela-init: network ready"
 
 # Persistent home and settings on an optional disk (/dev/vda), or installation.

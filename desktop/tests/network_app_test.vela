@@ -1,0 +1,82 @@
+import {
+  connectCommand,
+  deviceAddressCommand,
+  ethernetCommand,
+  listCommand,
+  loadNetworks,
+  loadState,
+  newNetworkApp,
+  parseNetworkLine,
+  parseNetworks,
+  parseState,
+  scanCommand,
+  selectDevice,
+  selectNext,
+  setPassphrase,
+  statusCommand,
+  tokens,
+} from "../lib/network_app.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// Whitespace tokenizing of iwctl's aligned columns.
+let parts = tokens("  >   MyWifi   psk    ****");
+expect(parts.length() == 4, "four tokens");
+expect(parts.get(0) == ">", "selected marker");
+expect(parts.get(1) == "MyWifi", "network name");
+
+// A row with and without the selection marker.
+let selected = parseNetworkLine("  >   MyWifi   psk    ****");
+expect(selected.name == "MyWifi", "selected name");
+expect(selected.security == "psk", "selected security");
+expect(selected.signal == 4, "signal stars");
+let open = parseNetworkLine("Guest    open    **");
+expect(open.name == "Guest", "open name");
+expect(open.security == "open", "open security");
+expect(open.signal == 2, "open signal");
+
+// Whole-table parsing skips the header and separator.
+let table = "Network name    Security    Signal\n--------------------------------\n  Guest    open    **\n  >  MyWifi    psk    ****\n";
+let networks = parseNetworks(substring(table, 0, stringLength(table)));
+expect(networks.length() == 2, "two networks");
+expect(networks.get(1).name == "MyWifi", "second network");
+
+// State parsing.
+expect(parseState("State: disconnected") == "disconnected", "disconnected");
+expect(parseState("State: connected") == "connected", "connected");
+expect(parseState("State: connecting") == "connecting", "connecting");
+expect(parseState("nothing") == "unknown", "unknown");
+
+// Commands.
+expect(scanCommand("wlan0") == "iwctl station wlan0 scan", "scan command");
+expect(listCommand("wlan0") == "iwctl station wlan0 get-networks", "list command");
+expect(statusCommand("wlan0") == "iwctl station wlan0 show", "status command");
+expect(connectCommand("wlan0", "Cafe", "") != "", "connect without a passphrase");
+expect(connectCommand("wlan0", "Cafe", "") == "iwctl station wlan0 connect Cafe", "open network command");
+expect(connectCommand("wlan0", "Cafe", "secret") == "iwctl station wlan0 connect Cafe --passphrase secret", "secure network command");
+expect(ethernetCommand() == "dhcpcd -q eth0", "ethernet command");
+expect(deviceAddressCommand("eth0") == "ip -4 addr show eth0", "address command");
+
+// App state.
+let app = newNetworkApp();
+expect(app.device == "wlan0", "default device");
+app = selectDevice(app, "eth0");
+expect(app.device == "eth0", "selected ethernet");
+app = selectDevice(app, "wlan0");
+app = loadNetworks(app, table);
+expect(app.networks.length() == 2, "loaded networks");
+app = selectNext(app);
+expect(app.selected == 1, "selection advances");
+app = selectNext(app);
+expect(app.selected == 0, "selection wraps");
+app = setPassphrase(app, "secret");
+expect(app.passphrase == "secret", "passphrase stored");
+app = loadState(app, "State: connected");
+expect(app.state == "connected", "state loaded");
+
+print("network app tests passed");

@@ -1,0 +1,130 @@
+// Whole-system themes: desktop tokens, terminal palette and shell colors.
+import { darkTheme, lightTheme, Theme } from "./theme.vela";
+import { label } from "../../ui/lib/vela-ui.vela";
+import { Settings } from "./settings.vela";
+
+interface Palette {
+  name: string;
+  theme: Theme;
+  terminalBackground: number;
+  terminalText: number;
+  terminalAccent: number;
+  shellPrompt: number;
+}
+
+fn paletteCount(): number {
+  return 4;
+}
+
+// Overrides a base theme's wallpaper and accent.
+fn withColors(base: Theme, wallpaperTop: number, wallpaperBottom: number, accent: number): Theme {
+  return Theme {
+    background: base.background,
+    surface: base.surface,
+    text: base.text,
+    textMuted: base.textMuted,
+    accent: accent,
+    menuBar: base.menuBar,
+    menuBarText: base.menuBarText,
+    menuBarAlpha: base.menuBarAlpha,
+    dock: base.dock,
+    dockBorder: base.dockBorder,
+    runningDot: accent,
+    wallpaperTop: wallpaperTop,
+    wallpaperBottom: wallpaperBottom,
+  };
+}
+
+fn themeAt(index: number): Palette {
+  let i = index % paletteCount();
+  if (i == 0) {
+    return Palette {
+      name: "Light",
+      theme: lightTheme(),
+      terminalBackground: 0x1E1E1E,
+      terminalText: 0xF5F5F7,
+      terminalAccent: 0x34C759,
+      shellPrompt: 0x007AFF,
+    };
+  }
+  if (i == 1) {
+    return Palette {
+      name: "Dark",
+      theme: darkTheme(),
+      terminalBackground: 0x101010,
+      terminalText: 0xF5F5F7,
+      terminalAccent: 0x0A84FF,
+      shellPrompt: 0x30D158,
+    };
+  }
+  if (i == 2) {
+    return Palette {
+      name: "Solar",
+      theme: withColors(lightTheme(), 0xFFD9A0, 0xFFF3E0, 0xFF9F0A),
+      terminalBackground: 0x2B2118,
+      terminalText: 0xFFF3E0,
+      terminalAccent: 0xFFB340,
+      shellPrompt: 0xFF9F0A,
+    };
+  }
+  return Palette {
+    name: "Forest",
+    theme: withColors(darkTheme(), 0x0F2A1D, 0x1E4D33, 0x30D158),
+    terminalBackground: 0x0B1F14,
+    terminalText: 0xE8F5EC,
+    terminalAccent: 0x30D158,
+    shellPrompt: 0x64D2A0,
+  };
+}
+
+fn themeNames(): Vec<string> {
+  let names: Vec<string> = vec();
+  let i = 0;
+  while (i < paletteCount()) {
+    names.push(themeAt(i).name);
+    i = i + 1;
+  }
+  return names;
+}
+
+// Stores the palette's name and wallpaper in the settings.
+fn applyPalette(settings: Settings, palette: Palette): Settings {
+  let name = palette.name;
+  let wallpaper = palette.theme.wallpaperTop;
+  return Settings {
+    theme: name,
+    wallpaper: wallpaper,
+    workspaces: settings.workspaces,
+    volume: settings.volume,
+  };
+}
+
+fn drawPreview(w: Window, width: number, height: number, palette: Palette): void {
+  let theme = palette.theme;
+  ui.rect(w, 0, 0, width, height / 2, theme.wallpaperTop);
+  ui.rect(w, 0, height / 2, width, height - height / 2, theme.wallpaperBottom);
+  ui.rect(w, 0, 0, width, 20, theme.menuBar);
+  ui.rect(w, 20, 48, width - 40, 80, palette.terminalBackground);
+  label(w, 32, 60, "vela>", palette.shellPrompt);
+  label(w, 32, 84, "theme preview", palette.terminalText);
+  ui.roundRect(w, width / 2 - 80, height - 40, 160, 24, 8, theme.dock);
+}
+
+fn drawGallery(w: Window, width: number, selected: number): void {
+  let count = paletteCount();
+  let tile = 72;
+  let gap = 12;
+  let left = width / 2 - (count * tile + (count - 1) * gap) / 2;
+  let i = 0;
+  while (i < count) {
+    let palette = themeAt(i);
+    let x = left + i * (tile + gap);
+    if (i == selected) {
+      ui.roundRect(w, x - 4, 16, tile + 8, tile + 8, 12, 0x007AFF);
+    }
+    ui.roundRect(w, x, 20, tile, tile, 10, palette.theme.wallpaperTop);
+    ui.rect(w, x + 8, 28, tile - 16, 10, palette.terminalBackground);
+    ui.rect(w, x + 8, 44, tile - 16, 6, palette.theme.accent);
+    i = i + 1;
+  }
+}

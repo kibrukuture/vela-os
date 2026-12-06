@@ -1,0 +1,45 @@
+import { applyPalette, drawGallery, drawPreview, paletteCount, themeAt, themeNames } from "../lib/themes.vela";
+import { defaultSettings } from "../lib/settings.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+expect(paletteCount() == 4, "four themes");
+expect(themeNames().length() == 4, "four names");
+expect(themeAt(0).name == "Light", "first theme");
+expect(themeAt(4).name == "Light", "wraps around");
+expect(themeAt(0).terminalBackground != themeAt(1).terminalBackground, "themes differ");
+
+// Every palette styles the whole preview.
+let w = ui.window(720, 480, "Themes");
+let i = 0;
+while (i < paletteCount()) {
+  let palette = themeAt(i);
+  let wallpaperTop = palette.theme.wallpaperTop;
+  let menuBar = palette.theme.menuBar;
+  let terminalBackground = palette.terminalBackground;
+  ui.frame(w, 0x101820);
+  drawPreview(w, 720, 480, palette);
+  expect(ui.pixel(w, 4, 100) == wallpaperTop, "wallpaper");
+  expect(ui.pixel(w, 360, 10) == menuBar, "menu bar");
+  expect(ui.pixel(w, 360, 80) == terminalBackground, "terminal");
+  i = i + 1;
+}
+
+// The gallery ring marks the selection.
+ui.frame(w, 0x101820);
+drawGallery(w, 720, 2);
+expect(ui.pixel(w, 406, 18) == 0x007AFF, "selection ring");
+
+// Applying a palette updates the settings.
+let settings = applyPalette(defaultSettings(), themeAt(1));
+expect(settings.theme == "Dark", "theme name stored");
+expect(settings.wallpaper == themeAt(1).theme.wallpaperTop, "wallpaper stored");
+
+let saved = ui.save(w, "/out/themes.png");
+expect(saved, "saved png");
+print("themes passed");

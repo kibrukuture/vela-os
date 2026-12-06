@@ -1,0 +1,211 @@
+// Network app model: drives iwctl for Wi-Fi and dhcpcd for ethernet.
+
+interface WifiNetwork {
+  name: string;
+  security: string;
+  signal: number;
+}
+
+interface NetworkApp {
+  device: string;
+  networks: Vec<WifiNetwork>;
+  selected: number;
+  state: string;
+  passphrase: string;
+  message: string;
+}
+
+fn newNetworkApp(): NetworkApp {
+  return NetworkApp {
+    device: "wlan0",
+    networks: vec(),
+    selected: 0,
+    state: "disconnected",
+    passphrase: "",
+    message: "",
+  };
+}
+
+fn selectDevice(app: NetworkApp, device: string): NetworkApp {
+  return NetworkApp {
+    device: device,
+    networks: app.networks,
+    selected: 0,
+    state: app.state,
+    passphrase: app.passphrase,
+    message: app.message,
+  };
+}
+
+fn setPassphrase(app: NetworkApp, passphrase: string): NetworkApp {
+  return NetworkApp {
+    device: app.device,
+    networks: app.networks,
+    selected: app.selected,
+    state: app.state,
+    passphrase: passphrase,
+    message: app.message,
+  };
+}
+
+fn selectNext(app: NetworkApp): NetworkApp {
+  let selected = app.selected + 1;
+  if (selected >= app.networks.length()) {
+    selected = 0;
+  }
+  return NetworkApp {
+    device: app.device,
+    networks: app.networks,
+    selected: selected,
+    state: app.state,
+    passphrase: app.passphrase,
+    message: app.message,
+  };
+}
+
+// Splits on spaces and drops the empty pieces of iwctl's aligned columns.
+fn tokens(text: string): Vec<string> {
+  let raw = text.split(" ");
+  let out: Vec<string> = vec();
+  let i = 0;
+  while (i < raw.length()) {
+    let token = raw.get(i);
+    if (token != "") {
+      out.push(token);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+// One row of `iwctl station wlan0 get-networks`:
+//   >   MyWifi        psk        ****
+fn parseNetworkLine(line: string): WifiNetwork {
+  let parts = tokens(line);
+  let offset = 0;
+  if (parts.length() > 0 && parts.get(0) == ">") {
+    offset = 1;
+  }
+  let name = "";
+  if (parts.length() > offset) {
+    name = parts.get(offset);
+  }
+  let security = "open";
+  if (parts.length() > offset + 1) {
+    security = parts.get(offset + 1);
+  }
+  let signal = 0;
+  if (parts.length() > offset + 2) {
+    signal = stringLength(parts.get(offset + 2));
+  }
+  return WifiNetwork { name: name, security: security, signal: signal };
+}
+
+fn parseNetworks(output: string): Vec<WifiNetwork> {
+  let networks: Vec<WifiNetwork> = vec();
+  let lines = output.split("\n");
+  let i = 0;
+  while (i < lines.length()) {
+    let line = lines.get(i);
+    if (find(line, "Network name") < 0 && find(line, "---") < 0) {
+      let network = parseNetworkLine(line);
+      if (network.name != "") {
+        networks.push(network);
+      }
+    }
+    i = i + 1;
+  }
+  return networks;
+}
+
+fn parseState(output: string): string {
+  if (find(output, "disconnected") >= 0) { return "disconnected"; }
+  if (find(output, "connecting") >= 0) { return "connecting"; }
+  if (find(output, "connected") >= 0) { return "connected"; }
+  return "unknown";
+}
+
+fn scanCommand(device: string): string {
+  return "iwctl station " + device + " scan";
+}
+
+fn listCommand(device: string): string {
+  return "iwctl station " + device + " get-networks";
+}
+
+fn statusCommand(device: string): string {
+  return "iwctl station " + device + " show";
+}
+
+fn connectCommand(device: string, network: string, passphrase: string): string {
+  if (passphrase == "") {
+    return "iwctl station " + device + " connect " + network;
+  }
+  return "iwctl station " + device + " connect " + network + " --passphrase " + passphrase;
+}
+
+fn ethernetCommand(): string {
+  return "dhcpcd -q eth0";
+}
+
+fn deviceAddressCommand(device: string): string {
+  return "ip -4 addr show " + device;
+}
+
+fn run(app: NetworkApp, command: string): NetworkApp {
+  let process = spawn(command);
+  let status = wait(process);
+  let message = "ok";
+  if (status != 0) {
+    message = "command failed: " + toString(status);
+  }
+  return NetworkApp {
+    device: app.device,
+    networks: app.networks,
+    selected: app.selected,
+    state: app.state,
+    passphrase: app.passphrase,
+    message: message,
+  };
+}
+
+fn scan(app: NetworkApp): NetworkApp {
+  let command = scanCommand(app.device);
+  return run(app, command);
+}
+
+fn connectTo(app: NetworkApp): NetworkApp {
+  let name = "";
+  if (app.networks.length() > 0) {
+    name = app.networks.get(app.selected).name;
+  }
+  let command = connectCommand(app.device, name, app.passphrase);
+  return run(app, command);
+}
+
+fn connectEthernet(app: NetworkApp): NetworkApp {
+  let command = ethernetCommand();
+  return run(app, command);
+}
+
+fn loadNetworks(app: NetworkApp, output: string): NetworkApp {
+  return NetworkApp {
+    device: app.device,
+    networks: parseNetworks(output),
+    selected: 0,
+    state: app.state,
+    passphrase: app.passphrase,
+    message: app.message,
+  };
+}
+
+fn loadState(app: NetworkApp, output: string): NetworkApp {
+  return NetworkApp {
+    device: app.device,
+    networks: app.networks,
+    selected: app.selected,
+    state: parseState(output),
+    passphrase: app.passphrase,
+    message: app.message,
+  };
+}

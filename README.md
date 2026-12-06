@@ -80,6 +80,14 @@ desktop, typing enters the password and Enter unlocks it; `F1` toggles the
 control center, `F2` the command palette, `F4` the light/dark theme and `1`/`2`
 switch workspaces.
 
+## Wi-Fi
+
+`iwd` and `linux-firmware` are installed and `wlan0` gets DHCP when the
+kernel exposes it. `desktop/lib/network_app.vela` drives `iwctl` (scan, list,
+connect with a passphrase, status) and `dhcpcd` for `eth0`. The QEMU VM only
+exposes a NAT wired NIC, so Wi-Fi is tested on real hardware or through USB
+passthrough; Vela OS never implements the 802.11 driver itself.
+
 ## Installing apps at runtime
 
 The root filesystem is a read-only squashfs, so `apk add` cannot write it:
