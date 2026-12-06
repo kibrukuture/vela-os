@@ -90,11 +90,15 @@ chmod +x "$ROOTFS/usr/local/bin/vela-browser"
 # PID 1: mount the pseudo filesystems, then hand over to the Vela init.
 cat > "$ROOTFS/init" <<'EOF'
 #!/bin/sh
-mount -t proc proc /proc
-mount -t sysfs sys /sys
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sys /sys 2>/dev/null
 mount -t devtmpfs dev /dev 2>/dev/null
 mkdir -p /dev/shm
 mount -t tmpfs tmpfs /dev/shm 2>/dev/null
+# The squashfs root is read-only: keep the writable state on tmpfs.
+mount -t tmpfs tmpfs /run 2>/dev/null
+mount -t tmpfs tmpfs /tmp 2>/dev/null
+mkdir -p /run/udev
 echo "vela-init: devtmpfs: $(grep devtmpfs /proc/mounts)"
 echo "vela-init: dev: $(ls /dev)"
 [ -e /dev/console ] || mknod /dev/console c 5 1
@@ -148,6 +152,7 @@ if [ -b /dev/vda ]; then
       if [ -f /cdrom/boot/vmlinuz ]; then
         cp /cdrom/boot/vmlinuz /mnt/boot/vmlinuz
         cp /cdrom/boot/initramfs.img /mnt/boot/initramfs.img
+        cp /cdrom/boot/rootfs.squashfs /mnt/boot/rootfs.squashfs
       fi
       umount /cdrom 2>/dev/null || true
       umount /mnt
@@ -181,7 +186,6 @@ if [ "$mounted" = "1" ]; then
     cp /etc/vela/desktop.conf /data/etc-vela/desktop.conf
     echo "vela-init: settings initialized"
   fi
-  ln -sf /data/etc-vela/desktop.conf /etc/vela/desktop.conf
   sync
 fi
 echo "Welcome to Vela OS"
@@ -203,8 +207,82 @@ workspaces=2
 volume=40
 EOF
 
-# Pack the rootfs as the initramfs.
-(cd "$ROOTFS" && find . | sort | cpio -o -H newc 2>/dev/null) | gzip -9 > "$ISO/boot/initramfs.img"
+# Squashfs root: the big rootfs lives on the ISO, the initramfs stays small.
+mkdir -p "$ISO/boot"
+mksquashfs "$ROOTFS" "$ISO/boot/rootfs.squashfs" -comp gzip -noappend -quiet
+
+# Small initramfs: busybox plus only the modules needed to find and mount
+# the media, the squashfs and a vfat install disk.
+INITRAMFS=/initramfs
+rm -rf "$INITRAMFS"
+mkdir -p "$INITRAMFS/bin" "$INITRAMFS/dev" "$INITRAMFS/proc" "$INITRAMFS/sys" \
+  "$INITRAMFS/tmp" "$INITRAMFS/run" "$INITRAMFS/media" "$INITRAMFS/newroot"
+cp /bin/busybox.static "$INITRAMFS/bin/busybox"
+for applet in sh mount umount mkdir mknod sleep cat grep ls tr chroot insmod; do
+  ln -sf busybox "$INITRAMFS/bin/$applet"
+done
+
+insmods=""
+kernel_version=$(ls /lib/modules | head -1)
+modules=$(for module in virtio_pci virtio_blk isofs squashfs vfat loop; do
+  modprobe -d / -S "$kernel_version" --show-depends "$module" 2>/dev/null | awk '/^insmod/ { print $2 }'
+done | awk '!seen[$0]++')
+for module in $modules; do
+  target="$INITRAMFS$module"
+  mkdir -p "$(dirname "$target")"
+  cp "$module" "$target"
+  insmods="$insmods
+insmod $module"
+done
+
+cat > "$INITRAMFS/init" <<'EOF'
+#!/bin/sh
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sys /sys 2>/dev/null
+mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/shm
+mount -t tmpfs tmpfs /dev/shm 2>/dev/null
+@INSMODS@
+mkdir -p /media /newroot
+echo "vela: block devices: $(ls /dev | grep -E '^(vd|sd|sr)' | tr '\n' ' ')"
+echo "vela: filesystems: $(grep -E 'iso9660|squashfs|vfat' /proc/filesystems | tr '\n' ' ')"
+for device in /dev/vdb /dev/vda /dev/sda /dev/sr0; do
+  echo "vela: trying $device"
+  if [ -b "$device" ] && mount -t iso9660 -o ro "$device" /media 2>/dev/null; then
+    echo "vela: mounted $device"
+    if [ -f /media/boot/rootfs.squashfs ]; then break; fi
+  fi
+done
+if [ ! -f /media/boot/rootfs.squashfs ]; then
+  for device in /dev/vda /dev/sda; do
+    if [ -b "$device" ] && mount -t vfat -o ro "$device" /media 2>/dev/null; then
+      echo "vela: mounted $device"
+      if [ -f /media/boot/rootfs.squashfs ]; then break; fi
+    fi
+  done
+fi
+if [ ! -f /media/boot/rootfs.squashfs ]; then
+  echo "vela: rootfs not found"
+  exec /bin/sh
+fi
+mount -t squashfs -o ro /media/boot/rootfs.squashfs /newroot
+mount --move /proc /newroot/proc
+mount --move /sys /newroot/sys
+mount --move /dev /newroot/dev
+exec chroot /newroot /init
+EOF
+{
+  while IFS= read -r line; do
+    if [ "$line" = "@INSMODS@" ]; then
+      for module in $modules; do echo "insmod $module"; done
+    else
+      printf '%s\n' "$line"
+    fi
+  done < "$INITRAMFS/init"
+} > "$INITRAMFS/init.new"
+mv "$INITRAMFS/init.new" "$INITRAMFS/init"
+chmod +x "$INITRAMFS/init"
+(cd "$INITRAMFS" && find . | sort | cpio -o -H newc 2>/dev/null) | gzip -9 > "$ISO/boot/initramfs.img"
 
 # Kernel and bootloader configuration.
 cp /boot/vmlinuz-lts "$ISO/boot/vmlinuz"

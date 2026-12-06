@@ -22,6 +22,7 @@ RUN apk add --no-cache --no-scripts \
       gzip \
       linux-lts \
       mtools \
+      squashfs-tools \
       xorriso
 # clang needs the system linker, which the clang package does not pull in.
 RUN apk add --no-cache --no-scripts binutils
@@ -29,6 +30,8 @@ RUN apk add --no-cache --no-scripts binutils
 RUN ln -sf libgcc_s.so.1 /usr/lib/libgcc_s.so
 # SDL2 development files for the Vela desktop.
 RUN apk add --no-cache --no-scripts sdl2-dev sdl2_ttf-dev sdl2_image-dev
+# Static busybox for the small initramfs.
+RUN apk add --no-cache --no-scripts busybox-static
 COPY --from=vela-builder /c /c
 COPY vela-os/ /vela-os/
 ENTRYPOINT ["sh", "/vela-os/iso/mkiso.sh"]

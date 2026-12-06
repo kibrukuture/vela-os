@@ -48,7 +48,7 @@ fn desktopHeight(): number {
 // `frames` < 0 runs until a quit event.
 fn runDesktop(frames: number): Window {
   let w = ui.window(720, 480, "Vela Desktop");
-  let settings = loadSettings("/etc/vela/desktop.conf");
+  let settings = loadSettings(settingsPath());
   let wallpaper = settings.wallpaper;
   let workspaces = settings.workspaces;
   let volume = settings.volume;
@@ -140,7 +140,7 @@ fn runDesktop(frames: number): Window {
         // A copy, so themeName stays usable for rendering this frame.
         let persisted = substring(themeName, 0, stringLength(themeName));
         saveSettings(
-          "/etc/vela/desktop.conf",
+          settingsPath(),
           Settings { theme: persisted, wallpaper: wallpaper, workspaces: workspaces, volume: volume },
         );
       }

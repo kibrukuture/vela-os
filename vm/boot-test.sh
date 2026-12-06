@@ -41,7 +41,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 qemu-system-aarch64 \
-  -M virt -accel hvf -cpu host -m 4096 \
+  -M virt -accel hvf -cpu host -m 2048 \
   -bios "$firmware" \
   -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
   -cdrom "$iso" \

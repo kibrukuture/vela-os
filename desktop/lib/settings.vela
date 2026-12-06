@@ -70,6 +70,14 @@ fn loadSettings(path: string): Settings {
   return parseSettings(readFile(path));
 }
 
+// The data disk wins when it holds the settings.
+fn settingsPath(): string {
+  if (exists("/data/etc-vela/desktop.conf")) {
+    return "/data/etc-vela/desktop.conf";
+  }
+  return "/etc/vela/desktop.conf";
+}
+
 fn saveSettings(path: string, settings: Settings): bool {
   return writeFile(path, formatSettings(settings));
 }
