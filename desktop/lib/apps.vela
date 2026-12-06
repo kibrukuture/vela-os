@@ -5,6 +5,8 @@ interface AppInfo {
   id: number;
   title: string;
   iconColor: number;
+  /** Command launched when the app opens ("" for Vela-rendered apps). */
+  command: string;
 }
 
 interface AppWindow {
@@ -19,12 +21,13 @@ interface AppRegistry {
 
 fn defaultApps(): Vec<AppInfo> {
   let apps: Vec<AppInfo> = vec();
-  apps.push(AppInfo { id: 0, title: "Terminal", iconColor: 0x007AFF });
-  apps.push(AppInfo { id: 1, title: "Calculator", iconColor: 0x34C759 });
-  apps.push(AppInfo { id: 2, title: "Editor", iconColor: 0xFF9F0A });
-  apps.push(AppInfo { id: 3, title: "Files", iconColor: 0xFF3B30 });
-  apps.push(AppInfo { id: 4, title: "Settings", iconColor: 0x8E8E93 });
-  apps.push(AppInfo { id: 5, title: "Clock", iconColor: 0xAF52DE });
+  apps.push(AppInfo { id: 0, title: "Terminal", iconColor: 0x007AFF, command: "" });
+  apps.push(AppInfo { id: 1, title: "Calculator", iconColor: 0x34C759, command: "" });
+  apps.push(AppInfo { id: 2, title: "Editor", iconColor: 0xFF9F0A, command: "" });
+  apps.push(AppInfo { id: 3, title: "Files", iconColor: 0xFF3B30, command: "" });
+  apps.push(AppInfo { id: 4, title: "Settings", iconColor: 0x8E8E93, command: "" });
+  apps.push(AppInfo { id: 5, title: "Clock", iconColor: 0xAF52DE, command: "" });
+  apps.push(AppInfo { id: 6, title: "Browser", iconColor: 0x2F6FED, command: "/usr/local/bin/vela-browser" });
   return apps;
 }
 
@@ -58,7 +61,7 @@ fn appById(apps: Vec<AppInfo>, appId: number): AppInfo {
     }
     i = i + 1;
   }
-  return AppInfo { id: -1, title: "", iconColor: 0 };
+  return AppInfo { id: -1, title: "", iconColor: 0, command: "" };
 }
 
 fn pow2(exponent: number): number {
@@ -121,6 +124,7 @@ fn appMenu(appId: number): string {
   if (appId == 3) { return "Browse"; }
   if (appId == 4) { return "Preferences"; }
   if (appId == 5) { return "Time"; }
+  if (appId == 6) { return "Bookmarks"; }
   return "File";
 }
 
@@ -193,6 +197,15 @@ fn drawClockView(w: Window, x: number, y: number, width: number, height: number)
   label(w, centerX - 16, centerY - 8, "12:00", 0xF5F5F7);
 }
 
+fn drawBrowserView(w: Window, x: number, y: number, width: number, height: number): void {
+  ui.rect(w, x, y, width, height, 0xFFFFFF);
+  ui.rect(w, x, y, width, 32, 0xF5F5F7);
+  ui.roundRect(w, x + 8, y + 6, width - 16, 20, 10, 0xFFFFFF);
+  label(w, x + 16, y + 10, "vela://start", 0x1D1D1F);
+  ui.roundRect(w, x + 16, y + 48, width - 32, 80, 8, 0xE8F0FF);
+  label(w, x + 28, y + 60, "Vela Browser", 0x007AFF);
+}
+
 // Renders the content of an app inside the given area.
 fn drawAppContent(
   w: Window,
@@ -224,6 +237,10 @@ fn drawAppContent(
   }
   if (appId == 5) {
     drawClockView(w, x, y, width, height);
+    return;
+  }
+  if (appId == 6) {
+    drawBrowserView(w, x, y, width, height);
     return;
   }
   ui.rect(w, x, y, width, height, 0xF2F2F7);

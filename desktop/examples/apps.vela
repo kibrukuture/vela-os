@@ -18,7 +18,7 @@ let w = ui.window(720, 480, "Apps");
 
 // The registry maps windows to apps.
 let registry = newAppRegistry();
-expect(registry.apps.length() == 6, "six apps");
+expect(registry.apps.length() == 7, "seven apps");
 expect(appById(registry.apps, 1).title == "Calculator", "lookup by id");
 expect(appFor(registry.windows, 0) == -1, "no app yet");
 

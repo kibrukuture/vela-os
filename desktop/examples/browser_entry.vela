@@ -1,0 +1,39 @@
+import {
+  appById,
+  appMenu,
+  dockAction,
+  drawAppContent,
+  newAppRegistry,
+  registerWindow,
+  runningMask,
+} from "../lib/apps.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let registry = newAppRegistry();
+expect(registry.apps.length() == 7, "seven apps");
+
+let browser = appById(registry.apps, 6);
+expect(browser.title == "Browser", "browser app");
+expect(browser.command == "/usr/local/bin/vela-browser", "browser command");
+expect(appMenu(6) == "Bookmarks", "browser menu");
+
+// Single instance: the dock focuses the existing browser window.
+registry = registerWindow(registry, 20, 6);
+expect(dockAction(registry.windows, 6) == 20, "browser window focused");
+expect(runningMask(registry.windows, 7) == 64, "browser running bit");
+
+let w = ui.window(720, 480, "Browser");
+ui.frame(w, 0x101820);
+drawAppContent(w, 6, 40, 40, 400, 300);
+expect(ui.pixel(w, 420, 56) == 0xFFFFFF, "address bar");
+expect(ui.pixel(w, 60, 100) == 0xE8F0FF, "page area");
+
+let saved = ui.save(w, "/out/browser_entry.png");
+expect(saved, "saved png");
+print("browser entry passed");

@@ -23,7 +23,7 @@ expect(appMenu(2) == "Edit", "editor menu");
 // Every app gets its own indicator color in the menu bar.
 let w = ui.window(720, 480, "Menu Bar");
 let i = 0;
-while (i < 6) {
+while (i < 7) {
   let app = appById(registry.apps, i);
   ui.frame(w, 0xA8C8FF);
   drawMenuBar(w, 0xFFFFFF, 200, 0x1D1D1F, 720, app.title, app.iconColor, appMenu(i), "9:41");
