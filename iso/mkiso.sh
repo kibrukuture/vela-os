@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -74,6 +74,7 @@ sleep 1
 modprobe virtio_pci 2>/dev/null
 modprobe virtio_gpu 2>/dev/null
 modprobe virtio_net 2>/dev/null
+modprobe virtio_blk 2>/dev/null
 modprobe drm 2>/dev/null
 echo "vela-init: dri devices: $(ls /dev/dri 2>/dev/null)"
 # --no-scripts skipped dhcpcd's user creation, so recreate it here.
@@ -91,6 +92,33 @@ fi
 ip addr show eth0 2>/dev/null || true
 ifconfig eth0 2>/dev/null || true
 echo "vela-init: network ready"
+
+# Persistent home and settings on an optional data disk (/dev/vda).
+mounted=0
+if [ -b /dev/vda ]; then
+  mkdir -p /data
+  if ! mount -t ext4 /dev/vda /data 2>/dev/null; then
+    mkfs.ext4 -F /dev/vda >/dev/null 2>&1 || true
+    mount -t ext4 /dev/vda /data 2>/dev/null || true
+  fi
+  if mount | grep -q "on /data "; then
+    mounted=1
+  fi
+fi
+if [ "$mounted" = "1" ]; then
+  mkdir -p /data/home /data/etc-vela
+  export HOME=/data/home
+  echo boot >> /data/home/boot.log
+  echo "vela-init: boot count $(wc -l < /data/home/boot.log)"
+  if [ -f /data/etc-vela/desktop.conf ]; then
+    echo "vela-init: settings restored"
+  else
+    cp /etc/vela/desktop.conf /data/etc-vela/desktop.conf
+    echo "vela-init: settings initialized"
+  fi
+  ln -sf /data/etc-vela/desktop.conf /etc/vela/desktop.conf
+  sync
+fi
 echo "Welcome to Vela OS"
 exec /usr/local/bin/vela-init </dev/console >/dev/console 2>&1
 EOF
