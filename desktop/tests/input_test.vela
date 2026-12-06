@@ -1,4 +1,4 @@
-import { dockScaleAt, dockSlotAt, dockTotalWidth, dockX, slotScale } from "../lib/dock.vela";
+import { dockHit, dockScaleAt, dockSlotAt, dockTotalWidth, dockX, slotScale } from "../lib/dock.vela";
 
 fn expect(condition: bool, message: string): void {
   if (!condition) {
@@ -33,5 +33,9 @@ expect(dockScaleAt(-1, 0, width, slots) == 1, "no scale without hover");
 expect(dockScaleAt(282, 0, width, slots) == 1.5, "hovered slot scale");
 expect(dockScaleAt(282, 1, width, slots) > 1, "neighbor is magnified");
 expect(dockScaleAt(282, 1, width, slots) < 1.5, "neighbor is smaller than hovered");
+
+// Clicks only count inside the dock band.
+expect(dockHit(282, 440, width, 480, slots) == 0, "dock hit");
+expect(dockHit(282, 200, width, 480, slots) == -1, "not in the dock band");
 
 print("input tests passed");

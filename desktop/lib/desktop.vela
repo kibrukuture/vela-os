@@ -1,5 +1,5 @@
 // Desktop chrome: wallpaper, top menu bar and dock.
-import { Theme, mix } from "./theme.vela";
+import { Theme, mix, whole } from "./theme.vela";
 import { dockGap, dockIcon, dockScaleAt, dockTotalWidth } from "./dock.vela";
 import { label } from "../../ui/lib/vela-ui.vela";
 
@@ -46,6 +46,16 @@ fn slotColor(index: number): number {
   return 0xFF3B30;
 }
 
+fn hasBit(mask: number, index: number): bool {
+  let divisor = 1;
+  let i = 0;
+  while (i < index) {
+    divisor = divisor * 2;
+    i = i + 1;
+  }
+  return whole(mask / divisor) % 2 == 1;
+}
+
 fn drawDock(
   w: Window,
   dockColor: number,
@@ -54,7 +64,7 @@ fn drawDock(
   width: number,
   height: number,
   slots: number,
-  running: number,
+  runningBits: number,
   mouseX: number,
 ): void {
   let icon = dockIcon();
@@ -70,7 +80,7 @@ fn drawDock(
     let size = icon * dockScaleAt(mouseX, i, width, slots);
     let iconY = y + 8 + (icon - size) / 2;
     ui.roundRect(w, cursor, iconY, size, size, 10, slotColor(i));
-    if (i < running) {
+    if (hasBit(runningBits, i)) {
       ui.circle(w, cursor + size / 2, y + 52, 2, dotColor);
     }
     cursor = cursor + size + gap;

@@ -26,6 +26,15 @@ fn dockSlotAt(mouseX: number, width: number, slots: number): number {
   return -1;
 }
 
+// Slot under the pointer, only inside the dock band.
+fn dockHit(mouseX: number, mouseY: number, width: number, height: number, slots: number): number {
+  let top = height - 12 - 56;
+  if (mouseY < top || mouseY > height - 12) {
+    return -1;
+  }
+  return dockSlotAt(mouseX, width, slots);
+}
+
 // Magnification of a slot based on the mouse distance from its center.
 fn slotScale(mouseX: number, slotX: number, icon: number): number {
   let center = slotX + icon / 2;

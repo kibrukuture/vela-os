@@ -1,0 +1,44 @@
+import {
+  appById,
+  dockAction,
+  newAppRegistry,
+  registerWindow,
+  runningMask,
+} from "../lib/apps.vela";
+import { drawDock } from "../lib/desktop.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let registry = newAppRegistry();
+expect(runningMask(registry.windows, 4) == 0, "nothing running");
+expect(dockAction(registry.windows, 0) == -1, "slot 0 launches");
+
+// Opening an app registers its window; the dock focuses it afterwards.
+registry = registerWindow(registry, 10, 0);
+expect(runningMask(registry.windows, 4) == 1, "app 0 running");
+expect(dockAction(registry.windows, 0) == 10, "slot 0 focuses window 10");
+
+registry = registerWindow(registry, 11, 1);
+expect(runningMask(registry.windows, 4) == 3, "apps 0 and 1 running");
+expect(dockAction(registry.windows, 1) == 11, "slot 1 focuses window 11");
+expect(dockAction(registry.windows, 2) == -1, "slot 2 launches");
+expect(dockAction(registry.windows, -1) == -2, "no slot");
+expect(appById(registry.apps, 0).title == "Terminal", "app title");
+
+// Running indicators come from the mask.
+let w = ui.window(720, 480, "Dock");
+ui.frame(w, 0x101820);
+drawDock(w, 0xFFFFFF, 0xD1D1D6, 0x007AFF, 720, 480, 4, 3, -1);
+let dotY = 480 - 12 - 56 + 52;
+expect(ui.pixel(w, 282, dotY) == 0x007AFF, "slot 0 dot");
+expect(ui.pixel(w, 334, dotY) == 0x007AFF, "slot 1 dot");
+expect(ui.pixel(w, 386, dotY) == 0xFFFFFF, "no slot 2 dot");
+
+let saved = ui.save(w, "/out/dock_actions.png");
+expect(saved, "saved png");
+print("dock actions passed");

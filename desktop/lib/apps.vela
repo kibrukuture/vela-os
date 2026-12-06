@@ -61,6 +61,58 @@ fn appById(apps: Vec<AppInfo>, appId: number): AppInfo {
   return AppInfo { id: -1, title: "", iconColor: 0 };
 }
 
+fn pow2(exponent: number): number {
+  let result = 1;
+  let i = 0;
+  while (i < exponent) {
+    result = result * 2;
+    i = i + 1;
+  }
+  return result;
+}
+
+// Window running an app, or -1. Apps are single-instance.
+fn windowForApp(windows: Vec<AppWindow>, appId: number): number {
+  let i = 0;
+  while (i < windows.length()) {
+    let entry = windows.get(i);
+    if (entry.appId == appId) {
+      return entry.windowId;
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+// Bit i is set when dock slot i has a running app.
+fn runningMask(windows: Vec<AppWindow>, slots: number): number {
+  let mask = 0;
+  let slot = 0;
+  while (slot < slots) {
+    let found = false;
+    let i = 0;
+    while (i < windows.length()) {
+      if (windows.get(i).appId == slot) {
+        found = true;
+      }
+      i = i + 1;
+    }
+    if (found) {
+      mask = mask + pow2(slot);
+    }
+    slot = slot + 1;
+  }
+  return mask;
+}
+
+// -2: no slot, -1: launch a new window, otherwise focus that window.
+fn dockAction(windows: Vec<AppWindow>, slot: number): number {
+  if (slot < 0) {
+    return -2;
+  }
+  return windowForApp(windows, slot);
+}
+
 // ---------------------------------------------------------------- app views
 
 fn drawTerminalView(w: Window, x: number, y: number, width: number, height: number): void {
