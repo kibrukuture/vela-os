@@ -13,7 +13,7 @@ mkdir -p "$ROOTFS/etc/apk/keys" "$ISO/boot/grub" "$OUT"
 cp /etc/apk/repositories "$ROOTFS/etc/apk/repositories"
 cp /etc/apk/keys/* "$ROOTFS/etc/apk/keys/" 2>/dev/null || true
 apk --root "$ROOTFS" --initdb --no-cache --no-scripts add \
-  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools sway xkeyboard-config
+  alpine-base sdl2 sdl2_ttf sdl2_image font-dejavu cage mesa-dri-gallium seatd libdrm kmod xwayland dhcpcd chromium e2fsprogs alsa-utils alsa-ucm-conf eudev dosfstools sway xkeyboard-config swaybg
 
 # --no-scripts skips busybox's applet links, which /init needs (mount, mknod).
 /bin/busybox --install -s "$ROOTFS/bin" 2>/dev/null || true
@@ -54,6 +54,7 @@ mkdir -p "$ROOTFS/etc/vela"
 cat > "$ROOTFS/etc/vela/sway.conf" <<'EOF'
 default_border none
 default_floating_border none
+output * bg #101820 solid_color
 exec /usr/local/bin/vela-desktop
 EOF
 cat > "$ROOTFS/usr/local/bin/vela-session" <<'EOF'
