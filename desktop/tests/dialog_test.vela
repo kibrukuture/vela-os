@@ -1,0 +1,65 @@
+import {
+  appendPath,
+  backspacePath,
+  canConfirm,
+  cancelDialog,
+  confirmDialog,
+  FileDialog,
+  newDialog,
+  openDialog,
+} from "../lib/dialog.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+fn typedOpen(path: string): FileDialog {
+  return appendPath(openDialog(newDialog("open"), "Open"), path);
+}
+
+fn typedSave(path: string): FileDialog {
+  return appendPath(openDialog(newDialog("save"), "Save"), path);
+}
+
+writeFile("/tmp/vela-dialog-test.txt", "dialog");
+
+// Initial state.
+let dialog = newDialog("open");
+expect(!dialog.open, "starts closed");
+expect(dialog.path == "", "starts empty");
+
+// Typing and editing the path.
+dialog = openDialog(dialog, "Open a file");
+expect(dialog.open, "opened");
+dialog = appendPath(dialog, "/tmp/vela");
+expect(dialog.path == "/tmp/vela", "typed path");
+dialog = backspacePath(dialog);
+expect(dialog.path == "/tmp/vel", "backspace");
+
+// Open mode needs an existing file.
+expect(!canConfirm(typedOpen("/tmp/vel")), "incomplete path cannot confirm");
+expect(confirmDialog(typedOpen("/tmp/vel")) == "", "confirm returns nothing for a bad path");
+expect(canConfirm(typedOpen("/tmp/vela-dialog-test.txt")), "existing file can be confirmed");
+expect(
+  confirmDialog(typedOpen("/tmp/vela-dialog-test.txt")) == "/tmp/vela-dialog-test.txt",
+  "open confirms the path",
+);
+expect(!canConfirm(typedOpen("/tmp/does-not-exist.txt")), "missing file cannot be confirmed");
+expect(confirmDialog(typedOpen("/tmp/does-not-exist.txt")) == "", "missing file returns nothing");
+
+// Save mode accepts new paths.
+expect(canConfirm(typedSave("/tmp/new-file.txt")), "save can confirm a new path");
+expect(confirmDialog(typedSave("/tmp/new-file.txt")) == "/tmp/new-file.txt", "save confirms the path");
+
+// Cancel closes the dialog.
+let cancelled = cancelDialog(typedSave("/tmp/x.txt"));
+expect(!cancelled.open, "cancelled closes");
+expect(confirmDialog(cancelled) == "", "cancelled returns nothing");
+
+// Backspace on an empty path.
+expect(backspacePath(newDialog("save")).path == "", "backspace on empty");
+
+print("dialog tests passed");

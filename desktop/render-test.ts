@@ -20,6 +20,7 @@ runExamples(
     { file: join(root, "examples", "editor.vela"), width: 420, height: 300 },
     { file: join(root, "examples", "dock_actions.vela"), width: 720, height: 480 },
     { file: join(root, "examples", "menu_bar.vela"), width: 720, height: 480 },
+    { file: join(root, "examples", "dialog.vela"), width: 720, height: 480 },
   ],
   out,
 );

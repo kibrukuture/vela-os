@@ -1,0 +1,26 @@
+import { appendPath, drawDialog, newDialog, openDialog } from "../lib/dialog.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+let width = 720;
+let height = 480;
+let w = ui.window(width, height, "Dialog");
+ui.frame(w, 0xA8C8FF);
+
+let dialog = appendPath(openDialog(newDialog("save"), "Save file"), "/tmp/note.txt");
+drawDialog(w, dialog, width, height, 0xFFFFFF, 0x1D1D1F, 0x007AFF, 0x8E8E93);
+
+// Dimmed backdrop, opaque dialog, accent confirm button.
+expect(ui.pixel(w, 4, 4) != 0xA8C8FF, "backdrop dimmed");
+expect(ui.pixel(w, width / 2, height / 2) == 0xFFFFFF, "dialog surface");
+expect(ui.pixel(w, 521, 284) == 0x007AFF, "confirm button");
+expect(ui.pixel(w, 445, 284) == 0x8E8E93, "cancel button");
+
+let saved = ui.save(w, "/out/dialog.png");
+expect(saved, "saved png");
+print("dialog render passed");

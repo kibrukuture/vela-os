@@ -1,0 +1,101 @@
+// Shared open/save file dialog.
+import { label } from "../../ui/lib/vela-ui.vela";
+
+interface FileDialog {
+  open: bool;
+  mode: string;
+  path: string;
+  title: string;
+}
+
+fn newDialog(mode: string): FileDialog {
+  return FileDialog { open: false, mode: mode, path: "", title: "" };
+}
+
+fn openDialog(dialog: FileDialog, title: string): FileDialog {
+  return FileDialog { open: true, mode: dialog.mode, path: dialog.path, title: title };
+}
+
+fn closeDialog(dialog: FileDialog): FileDialog {
+  return FileDialog { open: false, mode: dialog.mode, path: dialog.path, title: dialog.title };
+}
+
+fn appendPath(dialog: FileDialog, text: string): FileDialog {
+  return FileDialog {
+    open: dialog.open,
+    mode: dialog.mode,
+    path: dialog.path + text,
+    title: dialog.title,
+  };
+}
+
+fn backspacePath(dialog: FileDialog): FileDialog {
+  let path = dialog.path;
+  if (stringLength(path) > 0) {
+    path = substring(path, 0, stringLength(path) - 1);
+  }
+  return FileDialog { open: dialog.open, mode: dialog.mode, path: path, title: dialog.title };
+}
+
+fn canConfirm(dialog: FileDialog): bool {
+  if (!dialog.open) {
+    return false;
+  }
+  let path = dialog.path;
+  if (path == "") {
+    return false;
+  }
+  if (dialog.mode == "open") {
+    return exists(path);
+  }
+  return true;
+}
+
+// The chosen path, or "" when cancelled or invalid.
+fn confirmDialog(dialog: FileDialog): string {
+  if (!dialog.open) {
+    return "";
+  }
+  let path = dialog.path;
+  if (path == "") {
+    return "";
+  }
+  if (dialog.mode == "open") {
+    if (!exists(path)) {
+      return "";
+    }
+  }
+  return path;
+}
+
+fn cancelDialog(dialog: FileDialog): FileDialog {
+  return closeDialog(dialog);
+}
+
+fn drawDialog(
+  w: Window,
+  dialog: FileDialog,
+  width: number,
+  height: number,
+  surface: number,
+  text: number,
+  accent: number,
+  muted: number,
+): void {
+  if (!dialog.open) {
+    return;
+  }
+  let dialogWidth = 420;
+  let dialogHeight = 160;
+  let left = width / 2 - dialogWidth / 2;
+  let top = height / 2 - dialogHeight / 2;
+  ui.rectA(w, 0, 0, width, height, 0x000000, 120);
+  ui.roundRect(w, left, top, dialogWidth, dialogHeight, 12, surface);
+  label(w, left + 16, top + 14, dialog.title, text);
+  ui.roundRect(w, left + 16, top + 44, dialogWidth - 32, 28, 6, 0xFFFFFF);
+  label(w, left + 24, top + 52, dialog.path, text);
+  ui.roundRect(w, left + dialogWidth - 160, top + 100, 70, 26, 6, muted);
+  label(w, left + dialogWidth - 148, top + 105, "Cancel", 0xFFFFFF);
+  ui.roundRect(w, left + dialogWidth - 84, top + 100, 70, 26, 6, accent);
+  label(w, left + dialogWidth - 72, top + 105, dialog.mode, 0xFFFFFF);
+}
