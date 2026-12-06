@@ -5,17 +5,19 @@ with Alpine providing everything in between.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Vela apps        shell, clock, notes, (later: editor, files)  │
+│ Vela apps        terminal · calculator · editor · files ·    │
+│                  settings · browser · clock · mail · media  │
 ├──────────────────────────────────────────────────────────────┤
 │ Vela desktop     theme tokens · wallpaper · menu bar · dock   │
-│                  window chrome (decorations)                 │
+│                  window manager · control center · lock       │
+│                  palette · notifications                      │
 ├──────────────────────────────────────────────────────────────┤
 │ vela-ui          Box · Label · Button · Image · Slider        │
 ├──────────────────────────────────────────────────────────────┤
 │ SDL2 C shim      window · rect/roundRect/circle · text · png  │
-│                  mouse/key events                            │
+│                  mouse/key/text events                        │
 ├──────────────────────────────────────────────────────────────┤
-│ Wayland          compositor + terminal from Alpine (cage)    │
+│ Wayland          sway compositor from Alpine                 │
 ├──────────────────────────────────────────────────────────────┤
 │ Vela userspace   init · service supervisor · coreutils       │
 ├──────────────────────────────────────────────────────────────┤
@@ -62,15 +64,38 @@ and runs it through `/bin/sh`; `apps/clock.vela` shows elapsed time;
 
 `iso/Dockerfile` has two stages: a Bun-on-Alpine stage compiles the Vela
 sources to C (`emit.ts`), and an Alpine stage installs the kernel, GRUB,
-xorriso and clang. `mkiso.sh` builds an Alpine base rootfs, adds the Vela
-binaries and an `/init` that execs `vela-init`, packs it as an initramfs and
-writes the ISO with `grub-mkrescue`. `build.sh` runs Docker and checks the
-result.
+xorriso, clang, squashfs-tools and SDL development files. `mkiso.sh` builds an
+Alpine base rootfs with the Vela binaries, packs it as `rootfs.squashfs`, and
+builds a tiny initramfs (static busybox plus only the needed kernel modules:
+virtio, isofs, squashfs, vfat, loop, ext4). That initramfs finds the image on
+the CD or an installed disk, mounts it read-only and `chroot`s into it; the
+rootfs `/init` then starts udev, seatd, networking, the data disk and the sway
+session. `build.sh` runs Docker and checks the result.
+
+### Boot, data and updates
+
+- The root is read-only squashfs; `/run` and `/tmp` are tmpfs and `/data` is
+  the optional data disk.
+- `/etc/vela/version` names the running image.
+- `vela-update <image> <version>` stages `/data/update/rootfs.squashfs` and its
+  version; the initramfs prefers it at the next boot and logs
+  `booting staged update <version>`.
+
+### Accounts and lock
+
+`desktop/lib/accounts.vela` stores salted SHA-256 password hashes in
+`/data/etc-vela/accounts.conf` (default account `vela` / `vela`).
+`desktop/lib/lockscreen.vela` holds the password buffer, failure state and
+power menu; the session unlocks only when `authenticate` accepts the input.
 
 ### VM (`vm/`)
 
-`boot-test.sh` boots the ISO under QEMU with the EDK2 EFI firmware, captures
-the serial console and asserts the Vela shell prompt appears.
+QEMU tests boot the ISO with EDK2 EFI firmware and assert real behavior from
+screendumps and the serial console: `boot-test.sh`, `screenshot-test.sh`
+(desktop pixels), `input-test.sh` (injected keys), `browser-test.sh`
+(Chromium from the dock entry), `apps-test.sh`, `audio-test.sh`,
+`network-test.sh`, `persistence-test.sh`, `install-test.sh`, `update-test.sh`
+and `install-persist-test.sh`.
 
 ## Design principles
 
