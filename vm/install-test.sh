@@ -31,7 +31,7 @@ bootLog="$here/out/installed-boot.log"
 rm -f "$disk" "$installLog" "$bootLog"
 
 # A blank 1 GiB disk marked for installation.
-dd if=/dev/zero of="$disk" bs=1048576 count=1024 2>/dev/null
+dd if=/dev/zero of="$disk" bs=1048576 count=2048 2>/dev/null
 printf 'VELA-INSTALL' | dd of="$disk" bs=1 seek=0 conv=notrunc 2>/dev/null
 
 wait_for() {

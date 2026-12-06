@@ -29,11 +29,13 @@ disk="$here/out/update-data.img"
 first="$here/out/update-first.log"
 second="$here/out/update-second.log"
 rm -f "$disk" "$first" "$second"
-dd if=/dev/zero of="$disk" bs=1048576 count=1024 2>/dev/null
+dd if=/dev/zero of="$disk" bs=1048576 count=2048 2>/dev/null
 
 # First boot: mount the CD and stage the update through the serial shell.
 (
   sleep 30
+  echo "df -h /data"
+  echo "ls -l /mnt/boot/rootfs.squashfs"
   echo "/usr/local/bin/vela-update /mnt/boot/rootfs.squashfs 2.0.0"
   echo "echo UPDATE-DONE"
   sleep 120
