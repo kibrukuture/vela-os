@@ -1,0 +1,35 @@
+// Shared clipboard: the last copied text plus buffer actions.
+
+interface Clipboard {
+  text: string;
+  hasText: bool;
+}
+
+fn newClipboard(): Clipboard {
+  return Clipboard { text: "", hasText: false };
+}
+
+fn copyAction(clipboard: Clipboard, text: string): Clipboard {
+  return Clipboard { text: text, hasText: true };
+}
+
+fn cutAction(clipboard: Clipboard, text: string): Clipboard {
+  return Clipboard { text: text, hasText: true };
+}
+
+// Returns the buffer with the clipboard appended.
+fn pasteAction(clipboard: Clipboard, text: string): string {
+  let appended = "";
+  if (clipboard.hasText) {
+    appended = clipboard.text;
+  }
+  return text + appended;
+}
+
+// Ctrl+C = 3, Ctrl+X = 24, Ctrl+V = 22 (ASCII control codes).
+fn clipboardAction(key: number): string {
+  if (key == 3) { return "copy"; }
+  if (key == 24) { return "cut"; }
+  if (key == 22) { return "paste"; }
+  return "";
+}

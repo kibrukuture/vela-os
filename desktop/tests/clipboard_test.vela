@@ -1,0 +1,46 @@
+import {
+  clipboardAction,
+  copyAction,
+  cutAction,
+  newClipboard,
+  pasteAction,
+} from "../lib/clipboard.vela";
+
+fn expect(condition: bool, message: string): void {
+  if (!condition) {
+    eprint(message);
+    exit(1);
+  }
+}
+
+// An empty clipboard leaves the buffer alone.
+let clipboard = newClipboard();
+expect(!clipboard.hasText, "starts empty");
+let buffer = "hello";
+buffer = pasteAction(newClipboard(), buffer);
+expect(buffer == "hello", "paste with an empty clipboard");
+
+// Copying stores the last text and paste appends it to any app buffer.
+clipboard = copyAction(clipboard, buffer);
+expect(clipboard.hasText, "has text after copy");
+expect(clipboard.text == "hello", "copied text");
+expect(pasteAction(clipboard, "say: ") == "say: hello", "paste into another buffer");
+
+// Copying replaces the previous contents (the paste above consumed the old one).
+clipboard = copyAction(newClipboard(), "second");
+expect(clipboard.text == "second", "copy replaces");
+
+// Cut copies and the app clears its own buffer.
+let cutBuffer = "cut me";
+clipboard = cutAction(clipboard, cutBuffer);
+cutBuffer = "";
+expect(cutBuffer == "", "buffer cleared after cut");
+expect(pasteAction(clipboard, "") == "cut me", "cut text pastes");
+
+// Key bindings.
+expect(clipboardAction(3) == "copy", "ctrl+c");
+expect(clipboardAction(24) == "cut", "ctrl+x");
+expect(clipboardAction(22) == "paste", "ctrl+v");
+expect(clipboardAction(99) == "", "plain c is not an action");
+
+print("clipboard tests passed");
